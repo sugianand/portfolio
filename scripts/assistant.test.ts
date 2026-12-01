@@ -7,7 +7,7 @@ import { answer } from '../src/lib/assistant.ts'
 import { stem } from '../src/lib/retrieval.ts'
 
 const cases: [string, RegExp][] = [
-  ['What AI projects has Sugi built?', /^cinedna-summary$/],
+  ['What AI projects has Sugi built?', /^whereabout-summary$/],
   ['What backend experience does he have?', /^(role-6f1a8e9|skills-backend|cinedna|three-clues|home-cleaning)/],
   ['What technologies does he know?', /^skills-/],
   ['Which project best demonstrates distributed or realtime engineering?', /^three-clues/],
@@ -90,7 +90,7 @@ const cases: [string, RegExp][] = [
   ['Has he worked with RAG?', /^portfolio-/],
   ['Has he worked with embeddings?', /^whereabout-/],
   ['Has he worked on recommendation systems?', /^(profile|skills-ai_ml|cinedna)/],
-  ['What projects has he worked on?', /^cinedna-summary$/],
+  ['What projects has he worked on?', /^whereabout-summary$/],
   ['How does the portfolio assistant work?', /^portfolio-/],
   ['Has he deployed anything to production?', /^(home-cleaning|11planner|portfolio|cinedna)-/],
   // "Hosted" asks about deployment, not Three Clues' game host.
@@ -125,24 +125,24 @@ const cases: [string, RegExp][] = [
   ['Where did he work most recently?', /^role-7c3d2b8$/],
   ['What did he build at his last job?', /^role-7c3d2b8$/],
   ['What did he do in his previous role at NeverEnding?', /^role-6f1a8e9$/],
-  ['List his projects', /^cinedna-summary$/],
-  ['Show me his projects', /^cinedna-summary$/],
-  ['What has he built?', /^cinedna-summary$/],
+  ['List his projects', /^whereabout-summary$/],
+  ['Show me his projects', /^whereabout-summary$/],
+  ['What has he built?', /^whereabout-summary$/],
   // "Shipped", "made", and "created" only say a project exists; the NeverEnding job's
   // "Shipped scalable Java backend features" must not answer for every project.
-  ['What has he shipped?', /^cinedna-summary$/],
-  ['What projects has he shipped?', /^cinedna-summary$/],
-  ['What did he ship?', /^cinedna-summary$/],
-  ['What has he created?', /^cinedna-summary$/],
-  ['What projects has he made?', /^cinedna-summary$/],
+  ['What has he shipped?', /^whereabout-summary$/],
+  ['What projects has he shipped?', /^whereabout-summary$/],
+  ['What did he ship?', /^whereabout-summary$/],
+  ['What has he created?', /^whereabout-summary$/],
+  ['What projects has he made?', /^whereabout-summary$/],
   ['What did he ship at NeverEnding?', /^role-6f1a8e9$/],
   // Superlatives and "what's" add nothing to rank by, so these list the projects too.
-  ['What is his strongest project?', /^cinedna-summary$/],
-  ["What's his most impressive project?", /^cinedna-summary$/],
-  ['Which project is he proudest of?', /^cinedna-summary$/],
-  ['What is his biggest project?', /^cinedna-summary$/],
-  ['What are his top projects?', /^cinedna-summary$/],
-  ['What are his most notable projects?', /^cinedna-summary$/],
+  ['What is his strongest project?', /^whereabout-summary$/],
+  ["What's his most impressive project?", /^whereabout-summary$/],
+  ['Which project is he proudest of?', /^whereabout-summary$/],
+  ['What is his biggest project?', /^whereabout-summary$/],
+  ['What are his top projects?', /^whereabout-summary$/],
+  ['What are his most notable projects?', /^whereabout-summary$/],
   ["What's his GitHub?", /^contact$/],
   // "Show me" asks for the link here, not for a project to show.
   ['Show me his GitHub', /^contact$/],
@@ -184,7 +184,7 @@ const cases: [string, RegExp][] = [
   ['What does he excel at?', /^looking$/],
   ['What are his top skills?', /^skills-/],
   // Plurals like "games" and "roles" keep their e, so they meet "game" and "role".
-  ['Has he built games?', /^(three-clues|frantic-run)-/],
+  ['Has he built games?', /^(whereabout|three-clues|frantic-run)-/],
   ['What games has he made?', /^(three-clues|frantic-run)-summary$/],
   // Roles he wants are not roles he has held.
   ['What roles is he targeting?', /^looking$/],
@@ -247,7 +247,7 @@ const cases: [string, RegExp][] = [
 
 test('reads "his best work" as his projects, not where he works', () => {
   for (const q of ['Show me his best work', "What's his most impressive work?", 'What work is he proudest of?', 'Show me his work']) {
-    assert.equal(answer(q).snippets[0]?.doc.id, 'cinedna-summary', q)
+    assert.equal(answer(q).snippets[0]?.doc.id, 'whereabout-summary', q)
   }
   assert.match(answer('Where does he work?').snippets[0].doc.id, /^role-/)
   assert.equal(answer('What is his best work at NeverEnding?').snippets[0].doc.id, 'role-6f1a8e9')
@@ -272,7 +272,7 @@ test('lists both games when asked about games', () => {
 test('lists the projects a category filter shows for "<category> projects"', () => {
   const ids = (q: string) => answer(q).snippets.map((s) => s.doc.id).join(' ')
   for (const q of ['What AI projects has Sugi built?', 'Has he made any AI projects?', 'Show me his AI projects']) {
-    assert.equal(ids(q), 'cinedna-summary portfolio-summary whereabout-summary 11planner-summary', q)
+    assert.equal(ids(q), 'whereabout-summary cinedna-summary portfolio-summary 11planner-summary', q)
   }
   assert.equal(ids('What backend projects has he built?'), 'cinedna-summary three-clues-summary home-cleaning-summary')
   assert.equal(ids('What realtime projects has he shipped?'), 'three-clues-summary')

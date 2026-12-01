@@ -538,6 +538,7 @@ body:has([aria-modal="true"], #ask-panel) .toasts { visibility: hidden; }
 .tone-orange.fcard { background: var(--accent); color: var(--ink); }
 .tone-cream.fcard { background: var(--cream); color: var(--ink); }
 .tone-ink.fcard { background: var(--ink-3); color: var(--cream); }
+.tone-blue.fcard { background: var(--blue); color: var(--ink); }
 .more-label { margin: clamp(40px, 6vh, 64px) 0 16px; font-size: 13px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
 /* At most three columns, so three compact cards span the row on wide screens. Four go
    two by two instead of leaving the last card alone on its row. */
@@ -590,6 +591,29 @@ body:has([aria-modal="true"], #ask-panel) .toasts { visibility: hidden; }
 .pv-terms.in { opacity: 1; }
 .pv-terms span { font-size: 12px; color: var(--green); border: 1px solid #2f3a30; border-radius: 4px; padding: 3px 7px; }
 .pv-sources li { grid-template-columns: minmax(0, 1.3fr) 1fr 36px; }
+/* Whereabout: a dotted world, Atlas's pin, then the truth and the arc between them. */
+.pv-where { display: grid; gap: 8px; }
+.pv-map { display: block; width: 100%; height: auto; }
+.pv-land circle { fill: #34342f; }
+.pv-scan { stroke: var(--blue); stroke-width: 1; opacity: .7; }
+.pv-pin-atlas { fill: var(--accent); stroke: #0d0d0c; stroke-width: 1; animation: pv-drop .35s var(--ease) both; }
+.pv-pin-truth circle { fill: var(--green); stroke: #0d0d0c; stroke-width: 1; animation: pv-drop .35s var(--ease) both; }
+.pv-pin-truth .pv-ring { fill: none; stroke: var(--green); stroke-width: 1; animation: pv-ring 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.pv-arc { fill: none; stroke: var(--cream); stroke-width: 1.2; stroke-dasharray: 1; stroke-dashoffset: 1; animation: pv-arc .9s var(--ease) forwards; }
+.pv-where-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 4px 14px; align-items: center; }
+.pv-where-foot p { grid-column: 1; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .2; transition: opacity .35s; }
+.pv-where-foot p.in { opacity: 1; }
+.pv-where-foot p span { color: var(--muted); }
+.pv-where-foot i { display: inline-block; width: 8px; height: 8px; margin-right: 8px; vertical-align: 0; }
+.pv-key-atlas { background: var(--accent); transform: rotate(45deg) scale(.85); }
+.pv-key-truth { background: var(--green); border-radius: 50%; }
+.pv-km { grid-column: 2; grid-row: 1 / 3; font: 700 28px var(--display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; opacity: .15; transition: opacity .35s; }
+.pv-km.in { opacity: 1; }
+.pv-km small { font-size: 13px; color: var(--muted); letter-spacing: 0; }
+@keyframes pv-drop { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes pv-ring { from { transform: scale(1); opacity: .9; } to { transform: scale(3); opacity: 0; } }
+@keyframes pv-arc { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .pv-pin-atlas, .pv-pin-truth circle, .pv-ring, .pv-arc { animation: none; stroke-dashoffset: 0; } }
 
 /* ---------- architecture diagram ---------- */
 .arch { border: 1px solid var(--line); background: var(--ink); }

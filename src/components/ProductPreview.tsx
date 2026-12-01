@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { search } from '../lib/cinedna'
 import { PREVIEW_QUESTIONS, retrievalTrace } from '../lib/retrievalTrace'
 import { useInView } from '../lib/useInView'
+import { landDots } from '../lib/worldDots'
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -50,6 +51,65 @@ function CinePreview() {
             </li>
           ))}
         </ul>
+      </Browser>
+    </div>
+  )
+}
+
+// Real rounds from Whereabout's committed atlas.json: the photo's true place, Atlas's
+// guess and its confidence. Picked to span a hit, near misses, and an honest big miss.
+const WHERE_ROUNDS = [
+  { truth: 'Albi, France', at: [2.148, 43.927], guess: 'Toulouse, FR', g: [1.444, 43.604], p: 0.76 },
+  { truth: 'Ulan Bator, Mongolia', at: [106.898, 47.919], guess: 'Tsetserleg, MN', g: [101.454, 47.475], p: 0.58 },
+  { truth: 'Ushuaia, Argentina', at: [-68.309, -54.809], guess: 'Stanley, FK', g: [-57.857, -51.694], p: 0.86 },
+  { truth: 'Port Louis, Mauritius', at: [57.503, -20.162], guess: 'Port Louis, MU', g: [57.499, -20.162], p: 0.29 },
+  { truth: 'Aleppo, Syria', at: [37.162, 36.2], guess: 'Monastir, TN', g: [10.826, 35.778], p: 0.26 },
+] as const
+
+/** Great-circle distance in km. */
+function haversineKm([lng1, lat1]: readonly number[], [lng2, lat2]: readonly number[]) {
+  const r = Math.PI / 180
+  const h = Math.sin(((lat2 - lat1) * r) / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(((lng2 - lng1) * r) / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(h))
+}
+
+// Equirectangular, one unit per degree, 78°N to 58°S.
+const px = ([lng, lat]: readonly number[]) => [lng + 180, 78 - lat] as const
+const fmtKm = (km: number, final: boolean) => (final && km < 1 ? '<1' : Math.round(km).toLocaleString('en-US'))
+
+function WherePreview() {
+  const [ref, tick] = useTicker(120)
+  const cycle = 50
+  const still = reduceMotion()
+  const ri = Math.floor(tick / cycle) % WHERE_ROUNDS.length
+  const step = still ? cycle - 1 : tick % cycle
+  const round = WHERE_ROUNDS[ri]
+  const km = haversineKm(round.at, round.g)
+  const guessed = step >= 8
+  const revealed = step >= 18
+  const counted = Math.min(1, Math.max(0, (step - 20) / 10))
+  const [gx, gy] = px(round.g)
+  const [tx, ty] = px(round.at)
+  const lift = Math.min(28, Math.hypot(tx - gx, ty - gy) * 0.35)
+  const arc = `M${gx},${gy} Q${(gx + tx) / 2},${(gy + ty) / 2 - lift} ${tx},${ty}`
+  return (
+    <div ref={ref}>
+      <Browser url={`playwhereabout · round ${ri + 1} / 5`}>
+        <div className="pv-where">
+          <div className="pv-clue-top mono"><span>You vs. Atlas</span><span>{revealed ? 'Revealed' : guessed ? 'Atlas pinned' : 'Atlas is looking…'}</span></div>
+          <svg className="pv-map" viewBox="0 0 360 136" preserveAspectRatio="xMidYMid meet">
+            <g className="pv-land">{landDots.map(([lng, lat]) => <circle key={`${lng},${lat}`} cx={lng + 180} cy={78 - lat} r={1.3} />)}</g>
+            {!guessed && <line className="pv-scan" x1={(step / 8) * 360} x2={(step / 8) * 360} y1={0} y2={136} />}
+            {revealed && <path key={`arc${ri}`} className="pv-arc" d={arc} pathLength={1} />}
+            {guessed && <rect key={`g${ri}`} className="pv-pin-atlas" x={gx - 3.2} y={gy - 3.2} width={6.4} height={6.4} transform={`rotate(45 ${gx} ${gy})`} />}
+            {revealed && <g key={`t${ri}`} className="pv-pin-truth"><circle className="pv-ring" cx={tx} cy={ty} r={4} /><circle cx={tx} cy={ty} r={3.2} /></g>}
+          </svg>
+          <div className="pv-where-foot">
+            <p className={`mono ${guessed ? 'in' : ''}`}><i className="pv-key-atlas" />Atlas · {round.guess} <span>{Math.round(round.p * 100)}% sure</span></p>
+            <p className={`mono ${revealed ? 'in' : ''}`}><i className="pv-key-truth" />Truth · {round.truth}</p>
+            <b className={`pv-km ${revealed ? 'in' : ''}`}>{fmtKm(km * counted, counted === 1)}<small> km</small></b>
+          </div>
+        </div>
       </Browser>
     </div>
   )
@@ -107,6 +167,7 @@ function PortfolioPreview() {
 }
 
 export function ProductPreview({ id }: { id: string }) {
+  if (id === 'whereabout') return <WherePreview />
   if (id === 'cinedna') return <CinePreview />
   if (id === 'three-clues') return <CluesPreview />
   if (id === 'portfolio') return <PortfolioPreview />
