@@ -1,5 +1,6 @@
 // The assistant must retrieve the right evidence for the questions recruiters
 // actually ask, and refuse questions the site's data cannot answer.
+import { projects } from '../src/data.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -296,7 +297,10 @@ test('quotes only the skills a question names from a skill group', () => {
   assert.match(lead('Has he used React and Next.js?').text, /^Frontend: React \(.*\); Next\.js \([^;]*\)\.$/)
   // A question that names no single item keeps the whole group.
   assert.match(lead('What languages does he know?').text, /Python.*Java.*SQL/)
-  assert.match(lead('What frameworks does he use?').text, /React.*Next\.js.*Blazor/)
+  // Frontend and backend frameworks score within a hair of each other, so check both groups appear whole.
+  const frameworks = answer('What frameworks does he use?').snippets.map((s) => s.text).join(' | ')
+  assert.match(frameworks, /React.*Next\.js.*Blazor/)
+  assert.match(frameworks, /FastAPI.*Django/)
   assert.match(answer('Has he done machine learning?').snippets[0].text, /CLIP.*PyTorch/)
 })
 
@@ -553,4 +557,17 @@ test('answers recommendation and ranking systems without the particle system', (
   }
   // The profile says "ranking and retrieval systems", so "retrieval systems" still finds it.
   assert.equal(answer('Has he worked on retrieval systems?').snippets[0]?.doc.id, 'profile')
+})
+
+// BM25 used to pick the lead for "List his projects" by whichever summary said "built",
+// so editing any project's text could reorder the list.
+test('lists projects in the order the site shows them', () => {
+  const order = projects.slice(0, 4).map((p) => `${p.id}-summary`).join(' ')
+  for (const q of ['List his projects', 'What has he built?', 'Show me his work', 'What projects has he shipped?']) {
+    assert.equal(answer(q).snippets.map((s) => s.doc.id).join(' '), order, q)
+  }
+})
+
+test('answers cloud platform questions with every host he has used', () => {
+  assert.equal(answer('What cloud platforms has he used?').snippets[0].doc.id, 'skills-infra')
 })

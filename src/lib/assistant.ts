@@ -145,6 +145,9 @@ function leadWithSkill(question: string, hits: Hit[]) {
   const group = named(whole) ?? (ASKS_USE.test(question)
     ? named((name) => skillAliases(name).some((a) => a.every((t) => tokens.includes(t)))) ?? named((name) => skillAliases(name).some((a) => tokens.includes(a[0])))
     : undefined)
+    // "Cloud platforms" names no single tool but a whole group: the infra skills list
+    // every host with its evidence, where one project's summary names only its own.
+    ?? (tokens.includes('cloud') ? skillGroups.find((g) => g.key === 'infra') : undefined)
   const i = group ? hits.findIndex((h) => h.doc.id === `skills-${group.key}`) : -1
   if (i <= 0) return hits
   return [{ ...hits[i], score: hits[0].score }, ...hits.slice(0, i), ...hits.slice(i + 1)]
@@ -206,6 +209,12 @@ function kindAnswer(kinds: ((d: Doc) => boolean)[], tokens: string[], question: 
 // Verbs that only say a project exists: "made", "created", "shipped".
 const MADE = new Set(tokenize('made create created shipped ship'))
 const projectKind = INTENTS[1][1]
+// "List his projects" or "What has he built?" names no topic, only projects. BM25 would
+// still rank whichever summary happens to say "built", and that choice flips whenever
+// any project's text changes, so these list the projects in the order the site shows.
+const LIST_WORDS = new Set(tokenize('project built build show work demonstrate'))
+const listsProjects = (kinds: ((d: Doc) => boolean)[], tokens: string[]) =>
+  kinds.length === 1 && kinds[0] === projectKind && tokens.length > 0 && tokens.every((t) => LIST_WORDS.has(t) || MADE.has(t))
 const categories = [...new Set(projects.flatMap((p) => p.categories))]
 
 /**
@@ -313,6 +322,7 @@ export function answer(asked: string): Answer {
   const fallback = kindOnly ? kindAnswer(kinds, tokens, question) : []
   const filtered = categoryAnswer(question)
   if (filtered.length) return { snippets: filtered, hits, terms: trace }
+  if (fallback.length && listsProjects(kinds, tokens)) return { snippets: fallback, hits, terms: trace }
   const resume = resumeAnswer(tokens)
   if (resume.length) return { snippets: resume, hits, terms: trace }
   const named = tokens.some((t) => getNames().has(t))
