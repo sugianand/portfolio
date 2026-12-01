@@ -84,6 +84,13 @@ export const projects: Project[] = [
     problem: 'Geolocation models are usually a black box: a pin with no sense of how sure the model was or why.',
     overview: 'You and Atlas each pin a photo on a 3D globe, then arcs draw to the true location. Atlas picks a country by prompt-ensembled CLIP, then a city within it, and shows where it looked.',
     why: 'I wanted an ML project people would actually play, with an evaluation honest enough to show where the model fails.',
+    built: [
+      'Atlas v0: zero-shot CLIP geolocation, country then city',
+      'Evaluation harness: 388 photos, bootstrap intervals, a ship rule',
+      'Occlusion saliency maps, checked by a deletion test',
+      'Next.js game on a 3D globe, with 47 end-to-end specs',
+      'Pocket Atlas: CLIP in the browser with transformers.js and int8 embeddings',
+    ],
     metrics: [
       { value: '388', label: 'photos from 79 countries' },
       { value: '758 km', label: 'median error, ViT-L/14' },
@@ -99,6 +106,7 @@ export const projects: Project[] = [
       ],
       edges: [['web', 'api'], ['api', 'atlas'], ['atlas', 'ci', 'atlas.json'], ['ci', 'web', 'guesses'], ['ci', 'pocket', 'int8 index']],
     },
+    hardest: "Not fooling myself. On 388 photos a better number can be noise, so a new model plays only if a paired bootstrap shows it beats Atlas v0. Retrieval refinement and a geocell head both looked promising and both failed that rule (retrieval made the median error 263 km worse), so neither ships. The saliency maps face a test too: hiding the five cells they rank highest cuts Atlas's confidence by 58% on average, versus 24% for five random cells.",
     features: [
       'Hierarchical zero-shot CLIP geolocation, country then city',
       'Occlusion saliency ("where Atlas looked") validated by a deletion test',
@@ -109,6 +117,7 @@ export const projects: Project[] = [
     challenges: [
       "Keeping the browser model honest: a real-Chromium test checks its embeddings against PyTorch's before the index ships.",
       'Evaluating on a small set: bootstrap confidence intervals and paired tests instead of single numbers.',
+      'Making "85% sure" mean 85%: temperature scaling, chosen by spatially blocked cross-validation, cut calibration error from 8.2% to 3.8%.',
     ],
   },
   {
@@ -473,6 +482,7 @@ export const skillGroups: SkillGroup[] = [
   ] },
   { key: 'ai_ml', label: 'AI / ML', items: [
     { name: 'Computer vision (CLIP)', evidence: ['whereabout'] },
+    { name: 'Embeddings', evidence: ['whereabout'] },
     { name: 'Recommendation & ranking', evidence: ['cinedna'] },
     { name: 'Rule-based NLU', evidence: ['cinedna'] },
     { name: 'Information retrieval (BM25)', evidence: ['portfolio'] },

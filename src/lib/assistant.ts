@@ -361,7 +361,16 @@ export function answer(asked: string): Answer {
   const source = namedSource(question)
   const job = wholeJob(tokens)
   // The title line, then the first two things he did there.
-  let snippets = collect((h) => (h.doc === job ? sentences(h.doc.text).slice(0, 3).join(' ') : extract(h.doc.text, source?.(h.doc) ? terms : topical, 2)))
+  // A passage whose title is the topic ("CineDNA: hardest problem") answers it even when its
+  // text never repeats those words; otherwise a stray "solved" elsewhere would outrank it.
+  // One shared word ("taken" in Whereabout's tagline) is not enough: the title must carry
+  // most of what was asked.
+  const askedTopic = [...topical].filter(([, w]) => w === 1).map(([t]) => t)
+  const titledTopic = (d: Doc) => {
+    const t = new Set(tokenize(d.title))
+    return askedTopic.length > 1 && askedTopic.filter((a) => t.has(a)).length * 2 > askedTopic.length
+  }
+  let snippets = collect((h) => (h.doc === job ? sentences(h.doc.text).slice(0, 3).join(' ') : extract(h.doc.text, source?.(h.doc) ? terms : topical, 2) || (titledTopic(h.doc) ? sentences(h.doc.text).slice(0, 2).join(' ') : '')))
   if (!snippets.length) {
     snippets = collect((h) => (kinds.some((m) => m(h.doc)) || titled(h.doc) ? extract(h.doc.text, terms, 2) || h.doc.text.split(/(?<=[.!?])\s+(?=[A-Z])/)[0] : ''))
   }

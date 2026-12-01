@@ -89,7 +89,7 @@ const cases: [string, RegExp][] = [
   // "Worked with X" asks if he used X: a bare "work" must not rank his jobs, and
   // RAG's "assistant" expansion must not reach his Student Assistant job.
   ['Has he worked with RAG?', /^portfolio-/],
-  ['Has he worked with embeddings?', /^whereabout-/],
+  ['Has he worked with embeddings?', /^(skills-ai_ml|whereabout-)/],
   ['Has he worked on recommendation systems?', /^(profile|skills-ai_ml|cinedna)/],
   ['What projects has he worked on?', /^whereabout-summary$/],
   ['How does the portfolio assistant work?', /^portfolio-/],
@@ -570,4 +570,10 @@ test('lists projects in the order the site shows them', () => {
 
 test('answers cloud platform questions with every host he has used', () => {
   assert.equal(answer('What cloud platforms has he used?').snippets[0].doc.id, 'skills-infra')
+})
+
+// A stray "solved" in a features list used to outrank every "hardest problem" passage.
+test('answers "hardest problem" with the hardest-problem passages', () => {
+  const ids = answer('What was the hardest problem he solved?').snippets.map((s) => s.doc.id)
+  assert.ok(ids.length > 1 && ids.every((id) => id.endsWith('-hardest')), String(ids))
 })
