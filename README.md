@@ -20,11 +20,20 @@ Personal site for Suganeshwara "Sugi" Anand: Software Engineer + AI Builder, M.S
 | Currently building | Repos pushed in the last 45 days, live from the GitHub API. |
 | WebGL + Canvas | A GLSL topographic shader and a fixed-timestep particle name, both paused when hidden and lighter on touch devices. |
 | Light / dark | Follows the OS setting, with a ☀/☾ toggle that remembers your choice. Every accent has a light twin that keeps AA contrast, and "↺ Original colors" resets both. |
+| Live product previews | Each featured project replays its real product in a small browser frame: Whereabout's Atlas guessing real rounds on a dotted world map, a Movie in Three Clues room playing real deck cards with hidden guesses and a re-ranking leaderboard, CineDNA ranking live, and the site's own assistant retrieving. |
 | Extras | ⌘K command palette, `?` shortcuts overlay, pixel-art side quests, and a Konami code. |
 
 ## Editing content
 
-Everything lives in [`src/data.ts`](./src/data.ts): `profile`, `projects` (cards, case studies, metrics, architecture), `roles`, `skillGroups`, and `stats`. The UI, recruiter view, and assistant all read from it, so a fact changes in one place.
+Everything lives in [`src/data.ts`](./src/data.ts): `profile`, `projects` (cards, case studies, metrics, architecture), `roles`, `skillGroups`, `stats`, `hobbies`, and `favorites`. The UI, recruiter view, and assistant all read from it, so a fact changes in one place. `scripts/stats.test.ts` fails if a stat stops matching its case study.
+
+### Adding a photo to Off-Screen
+
+1. Put two copies in `public/broll/`: one about 800px on the long side for the grid (1200px for landscape), and one about 1600px in `public/broll/full/` with the same name for the enlarged view.
+2. Strip metadata when you export them. Phone photos carry the GPS coordinates of where they were taken, and resizing with `sips` keeps them.
+3. Add a line to `frames` in [`src/components/Personal.tsx`](./src/components/Personal.tsx) with a caption and alt text that describes the photo. Add `wide: true` for landscape shots.
+
+`npm test` checks every photo: both copies exist, the alt text is real, the grid copy is under 450 KB, and neither copy has GPS data.
 
 ## Tech
 
@@ -38,7 +47,7 @@ Requires Node.js 22+.
 npm ci
 npm run dev      # http://localhost:5173
 npm run lint
-npm test         # CineDNA parity + assistant retrieval tests
+npm test         # CineDNA parity, assistant retrieval, photo privacy, and UI rule tests
 npm run build    # also fails if initial JS breaks the "<100 KB gzip" claim
 ```
 

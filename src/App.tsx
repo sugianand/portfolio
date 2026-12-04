@@ -27,7 +27,7 @@ const navItems: NavItem[] = [
   { id: 'projects', label: 'Projects', short: 'Work' },
   { id: 'log', label: 'Experience', short: 'Exp' },
   { id: 'github', label: 'GitHub', short: 'Git' },
-  { id: 'personal', label: 'B-Roll', short: 'B-Roll' },
+  { id: 'personal', label: 'Off-Screen', short: 'Life' },
   { id: 'contact', label: 'Contact' },
 ]
 

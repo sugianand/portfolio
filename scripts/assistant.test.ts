@@ -53,9 +53,9 @@ const cases: [string, RegExp][] = [
   ['Has he set up CI/CD pipelines?', /^(portfolio-arch|skills-infra)$/],
   ['Does he know continuous integration?', /^(portfolio-arch|skills-infra)$/],
   ['Does he have DevOps experience?', /^(portfolio-arch|skills-infra)$/],
-  ['What is his current job?', /^role-(4e8b1d0|9b2f6a4)/],
-  ['What is his current role?', /^role-(4e8b1d0|9b2f6a4)/],
-  ['Where does he currently work?', /^role-(4e8b1d0|9b2f6a4)/],
+  ['What is his current job?', /^role-(b5e2c71|4e8b1d0)/],
+  ['What is his current role?', /^role-(b5e2c71|4e8b1d0)/],
+  ['Where does he currently work?', /^role-(b5e2c71|4e8b1d0)/],
   ['What frameworks does he use?', /^skills-(frontend|backend)/],
   ['What is he studying?', /^education/],
   ['Is he available for internships?', /^looking/],
@@ -120,11 +120,12 @@ const cases: [string, RegExp][] = [
   ['What jobs has he had?', /^role-/],
   ['Where has he worked?', /^role-/],
   // Recency words ask which job, so the newest job leads, not "the latest server snapshot".
-  ['What was his most recent job?', /^role-7c3d2b8$/],
-  ['What was his previous job?', /^role-7c3d2b8$/],
+  // TravisMathew (Jul 2026 - now) is the newest job; Accurate Technologies the newest internship.
+  ['What was his most recent job?', /^role-b5e2c71$/],
+  ['What was his previous job?', /^role-(b5e2c71|7c3d2b8)$/],
   ['Tell me about his latest internship', /^role-7c3d2b8$/],
-  ['Where did he work most recently?', /^role-7c3d2b8$/],
-  ['What did he build at his last job?', /^role-7c3d2b8$/],
+  ['Where did he work most recently?', /^role-b5e2c71$/],
+  ['What did he build at his last job?', /^role-(b5e2c71|7c3d2b8)$/],
   ['What did he do in his previous role at NeverEnding?', /^role-6f1a8e9$/],
   ['List his projects', /^whereabout-summary$/],
   ['Show me his projects', /^whereabout-summary$/],
@@ -275,7 +276,7 @@ test('lists the projects a category filter shows for "<category> projects"', () 
   for (const q of ['What AI projects has Sugi built?', 'Has he made any AI projects?', 'Show me his AI projects']) {
     assert.equal(ids(q), 'whereabout-summary cinedna-summary portfolio-summary 11planner-summary', q)
   }
-  assert.equal(ids('What backend projects has he built?'), 'cinedna-summary three-clues-summary home-cleaning-summary')
+  assert.equal(ids('What backend projects has he built?'), 'three-clues-summary cinedna-summary home-cleaning-summary')
   assert.equal(ids('What realtime projects has he shipped?'), 'three-clues-summary')
   // Another topic word still goes to retrieval.
   assert.match(ids('Which AI project uses CLIP?'), /^whereabout-/)
@@ -291,8 +292,9 @@ test('says what a project does, not just its name', () => {
 
 test('quotes only the skills a question names from a skill group', () => {
   const lead = (q: string) => answer(q).snippets[0]
-  assert.equal(lead('Does he know Java?').text, 'Languages: Java (used in NeverEnding (internship)).')
-  assert.equal(lead('Does he know C++?').text, 'Languages: C++ (used in Simple Chat UI (resume project)).')
+  assert.equal(lead('Does he know Java?').text, 'Languages: Java.')
+  assert.equal(lead('Does he know C++?').text, 'Languages: C++.')
+  assert.equal(lead('Has he used TFS?').text, 'Infra & tools: TFS (used in Accurate Technologies (internship)).')
   assert.equal(lead('Does he know Django?').text, 'Backend: Django / DRF (used in NeverEnding (internship)).')
   assert.match(lead('Has he used React and Next.js?').text, /^Frontend: React \(.*\); Next\.js \([^;]*\)\.$/)
   // A question that names no single item keeps the whole group.
@@ -306,19 +308,19 @@ test('quotes only the skills a question names from a skill group', () => {
 
 test('lists only the internships when asked about internships', () => {
   const ids = (q: string) => answer(q).snippets.map((s) => s.doc.id).sort()
-  assert.deepEqual(ids('Has he done any internships?'), ['role-6f1a8e9', 'role-7c3d2b8'])
+  assert.deepEqual(ids('Has he done any internships?'), ['role-6f1a8e9', 'role-7c3d2b8', 'role-9b2f6a4'])
   // "Role" names jobs too, but the internship is the kind asked about: no mentor job.
-  assert.deepEqual(ids('What was his role at his internship?'), ['role-6f1a8e9', 'role-7c3d2b8'])
-  assert.deepEqual(ids('What role did he have in his internships?'), ['role-6f1a8e9', 'role-7c3d2b8'])
+  assert.deepEqual(ids('What was his role at his internship?'), ['role-6f1a8e9', 'role-7c3d2b8', 'role-9b2f6a4'])
+  assert.deepEqual(ids('What role did he have in his internships?'), ['role-6f1a8e9', 'role-7c3d2b8', 'role-9b2f6a4'])
   // Naming jobs as well keeps the other jobs.
-  assert.ok(ids('What jobs and internships has he had?').some((id) => !['role-6f1a8e9', 'role-7c3d2b8'].includes(id)))
+  assert.ok(ids('What jobs and internships has he had?').some((id) => !['role-6f1a8e9', 'role-7c3d2b8', 'role-9b2f6a4'].includes(id)))
 })
 
 test('answers about the project or employer a question names', () => {
   // "build" favors projects and "stack" favors skills, but the named source still leads.
   const neverEnding = answer('What did he build at NeverEnding?').snippets[0]
   assert.equal(neverEnding.doc.id, 'role-6f1a8e9')
-  assert.match(neverEnding.text, /Django and DRF/)
+  assert.match(neverEnding.text, /Python, Django, and DRF/)
   const cineDNA = answer('What is the tech stack of CineDNA?').snippets[0]
   assert.equal(cineDNA.doc.id, 'cinedna-summary')
   assert.match(cineDNA.text, /Stack: Python, FastAPI/)
@@ -401,12 +403,16 @@ test('refuses tools named after a verb when the data never mentions them', () =>
   assert.equal(answer('Can he start in January?').snippets.length > 0, true)
 })
 
-test('answers life off the clock from the B-Roll', () => {
+test('answers life off the clock from the Off-Screen section', () => {
   for (const q of ['What does he do for fun?', 'What are his hobbies?', 'What does he do outside of work?', 'What does he do in his free time?', 'Does he play sports?']) {
     assert.equal(answer(q).snippets[0]?.doc.id, 'hobbies', q)
   }
   assert.match(answer("What's his favorite movie?").snippets[0].text, /Infinity War/)
+  assert.match(answer("What's his favorite show?").snippets.map((x) => x.text).join(' '), /Stranger Things/)
+  assert.match(answer("What's his favorite food?").snippets.map((x) => x.text).join(' '), /Chipotle/)
   assert.match(answer('Does he like basketball?').snippets[0].text, /Basketball/)
+  assert.equal(answer('Does he go to the gym?').snippets[0]?.doc.id, 'hobbies')
+  for (const q of ['Does he lift?', 'Does he work out?', 'Does he exercise?']) assert.equal(answer(q).snippets[0]?.doc.id, 'hobbies', q)
   // Movie questions about his work still go to the work.
   assert.equal(answer('How does CineDNA rank movies?').snippets[0].doc.id, 'cinedna-summary')
   assert.notEqual(answer('What are his research interests?').snippets[0]?.doc.id, 'hobbies')
@@ -464,9 +470,9 @@ test('answers IT questions with his C&IT job', () => {
   for (const q of ['What did he do at Wayne State IT?', 'What was his job at C&IT?', 'Has he worked in IT?', 'What IT experience does he have?', 'Has he done IT support?', 'Did he work in information technology?']) {
     assert.equal(answer(q).snippets[0]?.doc.id, 'role-9b2f6a4', q)
   }
-  // Lowercase "it" stays a pronoun, and C is not C# or C++.
+  // Lowercase "it" stays a pronoun, and C is C, not C# or C++.
   assert.equal(answer('How does it work?').snippets.length, 0)
-  assert.equal(answer('Does he know C?').snippets.length, 0)
+  assert.equal(answer('Does he know C?').snippets[0]?.text, 'Languages: C.')
 })
 
 test('reads "led" as leadership', () => {
@@ -487,11 +493,11 @@ test('answers team size with the contributor count, not the Movies hobby', () =>
 // employer and nothing else must still quote what he did there.
 test('answers "what did he do at" one employer with the work, not just the title', () => {
   const asked: [string, string, RegExp][] = [
-    ['What did he do at NeverEnding?', 'role-6f1a8e9', /Django and DRF backends/],
-    ['What was his role at NeverEnding?', 'role-6f1a8e9', /Django and DRF backends/],
-    ['Tell me about his NeverEnding internship', 'role-6f1a8e9', /Django and DRF backends/],
+    ['What did he do at NeverEnding?', 'role-6f1a8e9', /15\+ REST API endpoints/],
+    ['What was his role at NeverEnding?', 'role-6f1a8e9', /15\+ REST API endpoints/],
+    ['Tell me about his NeverEnding internship', 'role-6f1a8e9', /15\+ REST API endpoints/],
     ['What did he do at Mathnasium?', 'role-0c4b7f2', /algebra, calculus, and geometry/],
-    ['What did he do at Rocket Companies?', 'role-2d7e5c1', /platformer game/],
+    ['What did he do at Rocket Companies?', 'role-2d7e5c1', /JavaScript game in an 8-week/],
   ]
   for (const [q, id, work] of asked) {
     const lead = answer(q).snippets[0]
@@ -517,9 +523,9 @@ test('answers "what did he do at" one employer with the work, not just the title
 test('answers "what did he do at his internships" with the work, not just titles', () => {
   for (const q of ['What did he do at his internships?', 'What did he build at his internship?', 'Tell me about his latest internship']) {
     const got = answer(q).snippets
-    assert.deepEqual(got.map((s) => s.doc.id).sort(), ['role-6f1a8e9', 'role-7c3d2b8'], q)
-    assert.match(got.find((s) => s.doc.id === 'role-6f1a8e9')!.text, /Intern at NeverEnding.*\. Built and optimized Django/, q)
-    assert.match(got.find((s) => s.doc.id === 'role-7c3d2b8')!.text, /\. Automated and manual test cases/, q)
+    assert.deepEqual(got.map((s) => s.doc.id).sort(), ['role-6f1a8e9', 'role-7c3d2b8', 'role-9b2f6a4'], q)
+    assert.match(got.find((s) => s.doc.id === 'role-6f1a8e9')!.text, /Intern at NeverEnding.*\. Built and tested 15\+ REST API endpoints/, q)
+    assert.match(got.find((s) => s.doc.id === 'role-7c3d2b8')!.text, /\. Reproduced, documented, and verified fixes for 50\+/, q)
   }
   assert.ok(answer('What did he do at his jobs?').snippets.every((s) => /\)\. \S/.test(s.text)))
   // Listing questions keep one line per job.

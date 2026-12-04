@@ -198,10 +198,14 @@ export function tokenize(text: string) {
     // "big" alone would quote the Movies hobby's "big releases".
     .replace(/\bhow (big|large)\b(.*)\bteams?\b|\bteams? size\b|\bhow many (people|developers|engineers|members|teammates)\b/g, '$2 contributors')
     .replace(/\bteam[\s-]?(player|work|mates?)\b|\b(work(ed|s)?|been) (on|in|with|as part of) (a |the )?teams?\b|\bcollaborat\w*/g, 'contributors agile')
-    // "What does he do for fun?" or "outside of work" asks about the B-Roll, not his jobs.
+    // "What does he do for fun?" or "outside of work" asks about the Off-Screen section, not his jobs.
     // "His favorite movie" is one of those favorites, not Movie in Three Clues.
     .replace(/\b(outside (of )?work|off the clock|free time|spare time|for fun|(?<!(research|technical|academic) )interests|hobby)\b/g, 'hobbies')
     .replace(/\bfavou?rite (movies?|films?|sports?|foods?|restaurants?|spots?)\b/g, 'hobbies $1')
+    // "Show" is a stop word ("show me his GitHub"), so a favorite show is asked for as TV.
+    .replace(/\bfavou?rite (tv )?(shows?|series)\b/g, 'hobbies tv')
+    // Working out is the gym hobby, not work.
+    .replace(/\b(work(s|ing)? ?outs?|exercis(e|es|ing)|lift(s|ing)?( weights)?|weightlifting)\b/g, 'gym')
     // The data has no phone number, and "number" alone would match the stats.
     .replace(/\b(phone|cell|mobile) (number|no)\b/g, 'phone')
     .split(/[^a-z0-9+#]+/)

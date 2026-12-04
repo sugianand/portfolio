@@ -1,6 +1,11 @@
 // Builds the assistant's knowledge base from the same data the site renders,
 // so it can only ever say what the site itself says.
 import { evidenceLabels, favorites, hobbies, profile, projects, roles, skillGroups, stats } from '../data.ts'
+
+// Queries read "full-time" and "part-time" as availability, and so would the passages, so
+// "Full-Time Supervisor" would answer every question about what roles he is open to. The
+// Experience section still shows the full title.
+const jobTitle = (title: string) => title.replace(/^(full|part)[\s-]?time /i, '')
 import type { Doc } from './retrieval.ts'
 
 const projectName = (key: string) => projects.find((p) => p.id === key)?.title ?? evidenceLabels[key] ?? key
@@ -43,15 +48,17 @@ export function buildKnowledge(): Doc[] {
   docs.push({
     id: 'hobbies',
     title: 'Hobbies and interests: what Sugi does for fun outside work',
-    text: `Hobbies: ${hobbies.map(([name]) => name.toLowerCase()).join(', ')}. ${hobbies.map(([name, text]) => `${name}: ${text}`).join(' ')} ${favorites.map(([k, v]) => `${k}: ${v}.`).join(' ')}`,
+    // Favorites come before the hobby blurbs: "favorite food" matches both "Food: Always trying…"
+    // and "Go-to food: Chipotle.", and on a tie the earlier sentence is quoted.
+    text: `Hobbies: ${hobbies.map(([name]) => name.toLowerCase()).join(', ')}. ${favorites.map(([k, v]) => `${k}: ${v}.`).join(' ')} ${hobbies.map(([name, text]) => `${name}: ${text}`).join(' ')}`,
     source: { kind: 'section', id: 'personal' },
   })
 
   for (const r of roles) {
     docs.push({
       id: `role-${r.hash}`,
-      title: `${r.title} at ${r.org}`,
-      text: `${r.title} at ${r.org}, ${r.place} (${r.date === 'now' ? 'current' : r.date.endsWith('now') ? `${r.date}, current` : r.date}). ${r.diff.map((d) => d.replace(/\.?$/, '.')).join(' ')}`,
+      title: `${jobTitle(r.title)} at ${r.org}`,
+      text: `${jobTitle(r.title)} at ${r.org}, ${r.place} (${r.date === 'now' ? 'current' : r.date.endsWith('now') ? `${r.date}, current` : r.date}). ${r.diff.map((d) => d.replace(/\.?$/, '.')).join(' ')}`,
       source: { kind: 'section', id: 'log' },
     })
   }

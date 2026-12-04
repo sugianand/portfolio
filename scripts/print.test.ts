@@ -39,7 +39,7 @@ test('the printed recruiter view draws its section dividers as borders', () => {
   assert.match(section, /border-bottom: 1px solid var\(--line\)/)
 })
 
-test('paper shrinks the B-Roll rows and contact row so Contact shares a page', () => {
+test('paper shrinks the Off-Screen rows and contact row so Contact shares a page', () => {
   const print = printRules(css)
   assert.match(rule(print, '.hobby'), /padding: 5pt 0/)
   assert.match(rule(print, '.hobby h3'), /font-size: 13pt/)

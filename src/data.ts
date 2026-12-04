@@ -121,60 +121,6 @@ export const projects: Project[] = [
     ],
   },
   {
-    id: 'cinedna',
-    title: 'CineDNA',
-    year: '2026',
-    kind: 'AI / Recommendation',
-    categories: ['AI', 'Full Stack', 'Backend'],
-    featured: true,
-    tagline: 'Movies by how they feel, not by genre.',
-    body: 'Describe a vibe in plain language; CineDNA ranks films across 14 weighted "DNA" dimensions.',
-    stack: ['Python', 'FastAPI', 'React', 'Vite', 'TMDB API', 'Vercel', 'Docker', 'GitHub Actions'],
-    links: [{ label: 'Source', href: 'https://github.com/sugianand/CineDNA' }],
-    tone: 'orange',
-    role: 'Solo: design, backend, ranking engine, frontend, deployment',
-    status: 'Working prototype, actively developed',
-    problem: 'Genre filters can\'t express "slow-burn, a little dark, no romance."',
-    overview: 'CineDNA turns a sentence into a target profile across 14 dimensions, then ranks films by weighted distance to it. It handles negation, themes, and reference titles like "like Interstellar."',
-    why: 'Two "thrillers" can feel nothing alike. I wanted to search by feel, and to build a ranking pipeline end to end.',
-    built: [
-      'Intent parser: 14 dimensions, negation, reference titles',
-      'Weighted-RMSE ranking blended with theme matching',
-      'TMDB client that infers DNA for live titles',
-      'FastAPI service and React UI, deployed together on Vercel or as one Docker image',
-    ],
-    metrics: [
-      { value: '14', label: 'weighted DNA dimensions' },
-      { value: '9', label: 'test files run in CI: API, frontend, deploy' },
-      { value: '1', label: 'deployment serving the UI and API' },
-    ],
-    architecture: {
-      nodes: [
-        { id: 'ui', label: 'React UI', tech: 'Vite', tier: 0, detail: 'A search box and result cards. In development, Vite proxies /api to the backend; in production, both share one origin.' },
-        { id: 'api', label: 'FastAPI', tech: 'POST /api/search', tier: 1, detail: 'Validates the query with Pydantic models and orchestrates parsing, retrieval, and ranking. Also serves /api/health and /api/movies. On Vercel, api/index.py exports the same app as a Python function.' },
-        { id: 'intent', label: 'Intent parser', tech: 'services/ai.py', tier: 2, detail: 'Rule-based NLU: maps phrases onto 14 dimensions, extracts included and excluded themes, and spots reference titles. Deliberately not an LLM yet.' },
-        { id: 'score', label: 'Ranking engine', tech: 'services/scoring.py', tier: 2, detail: 'Weighted RMSE between each film and the target profile, blended with theme overlap. Excluded themes push matches down.' },
-        { id: 'catalog', label: 'Movie DNA catalog', tech: 'hand-curated', tier: 3, detail: 'Starter films with hand-scored dimensions, themes, and genres. These are the ground truth the ranker learns its scale from.' },
-        { id: 'tmdb', label: 'TMDB API', tech: 'services/tmdb.py', tier: 3, detail: 'Optional live catalog. Dimensions are inferred from TMDB genres, overview keywords, and rating, and only used when a token is set.' },
-      ],
-      edges: [['ui', 'api', 'query'], ['api', 'intent'], ['intent', 'score', 'target profile'], ['score', 'catalog'], ['score', 'tmdb']],
-    },
-    hardest: 'Compound requests. "Dark, without romance, like Interstellar" needs negation, excluded themes, and a seed film resolved before ranking, without one exclusion zeroing out every result.',
-    features: [
-      'Natural-language search: describe a vibe and get ranked recommendations',
-      'Negation ("without romance") and reference titles ("like Interstellar")',
-      'Live TMDB catalog when configured, with Indian-language titles',
-      'REST API with interactive OpenAPI docs',
-      'One Vercel project (static SPA plus a Python function for the API), or one multi-stage Docker image',
-    ],
-    challenges: [
-      'A rule-based interpreter has to feel smart. The profiles and ranking carry the weight, and the parser stays transparent and testable.',
-      'Inferring DNA for live TMDB titles from sparse metadata without drowning out the hand-curated catalog.',
-      'Packaging a Python API and a Vite frontend as one deployable unit with no separate backend URL: on Vercel, API rewrites run before the SPA fallback so refreshed client routes still load and API calls still return JSON.',
-    ],
-    next: ['LLM-based query understanding', 'Semantic embeddings for retrieval', 'Poster art and personalized results'],
-  },
-  {
     id: 'three-clues',
     title: 'Movie in Three Clues',
     year: '2026',
@@ -230,6 +176,60 @@ export const projects: Project[] = [
       'Equal-team enforcement and team selection permissions across joins and replays.',
       'Rotating 40 games through one room before any title repeats.',
     ],
+  },
+  {
+    id: 'cinedna',
+    title: 'CineDNA',
+    year: '2026',
+    kind: 'AI / Recommendation',
+    categories: ['AI', 'Full Stack', 'Backend'],
+    featured: true,
+    tagline: 'Movies by how they feel, not by genre.',
+    body: 'Describe a vibe in plain language; CineDNA ranks films across 14 weighted "DNA" dimensions.',
+    stack: ['Python', 'FastAPI', 'React', 'Vite', 'TMDB API', 'Vercel', 'Docker', 'GitHub Actions'],
+    links: [{ label: 'Source', href: 'https://github.com/sugianand/CineDNA' }],
+    tone: 'orange',
+    role: 'Solo: design, backend, ranking engine, frontend, deployment',
+    status: 'Working prototype, actively developed',
+    problem: 'Genre filters can\'t express "slow-burn, a little dark, no romance."',
+    overview: 'CineDNA turns a sentence into a target profile across 14 dimensions, then ranks films by weighted distance to it. It handles negation, themes, and reference titles like "like Interstellar."',
+    why: 'Two "thrillers" can feel nothing alike. I wanted to search by feel, and to build a ranking pipeline end to end.',
+    built: [
+      'Intent parser: 14 dimensions, negation, reference titles',
+      'Weighted-RMSE ranking blended with theme matching',
+      'TMDB client that infers DNA for live titles',
+      'FastAPI service and React UI, deployed together on Vercel or as one Docker image',
+    ],
+    metrics: [
+      { value: '14', label: 'weighted DNA dimensions' },
+      { value: '9', label: 'test files run in CI: API, frontend, deploy' },
+      { value: '1', label: 'deployment serving the UI and API' },
+    ],
+    architecture: {
+      nodes: [
+        { id: 'ui', label: 'React UI', tech: 'Vite', tier: 0, detail: 'A search box and result cards. In development, Vite proxies /api to the backend; in production, both share one origin.' },
+        { id: 'api', label: 'FastAPI', tech: 'POST /api/search', tier: 1, detail: 'Validates the query with Pydantic models and orchestrates parsing, retrieval, and ranking. Also serves /api/health and /api/movies. On Vercel, api/index.py exports the same app as a Python function.' },
+        { id: 'intent', label: 'Intent parser', tech: 'services/ai.py', tier: 2, detail: 'Rule-based NLU: maps phrases onto 14 dimensions, extracts included and excluded themes, and spots reference titles. Deliberately not an LLM yet.' },
+        { id: 'score', label: 'Ranking engine', tech: 'services/scoring.py', tier: 2, detail: 'Weighted RMSE between each film and the target profile, blended with theme overlap. Excluded themes push matches down.' },
+        { id: 'catalog', label: 'Movie DNA catalog', tech: 'hand-curated', tier: 3, detail: 'Starter films with hand-scored dimensions, themes, and genres. These are the ground truth the ranker learns its scale from.' },
+        { id: 'tmdb', label: 'TMDB API', tech: 'services/tmdb.py', tier: 3, detail: 'Optional live catalog. Dimensions are inferred from TMDB genres, overview keywords, and rating, and only used when a token is set.' },
+      ],
+      edges: [['ui', 'api', 'query'], ['api', 'intent'], ['intent', 'score', 'target profile'], ['score', 'catalog'], ['score', 'tmdb']],
+    },
+    hardest: 'Compound requests. "Dark, without romance, like Interstellar" needs negation, excluded themes, and a seed film resolved before ranking, without one exclusion zeroing out every result.',
+    features: [
+      'Natural-language search: describe a vibe and get ranked recommendations',
+      'Negation ("without romance") and reference titles ("like Interstellar")',
+      'Live TMDB catalog when configured, with Indian-language titles',
+      'REST API with interactive OpenAPI docs',
+      'One Vercel project (static SPA plus a Python function for the API), or one multi-stage Docker image',
+    ],
+    challenges: [
+      'A rule-based interpreter has to feel smart. The profiles and ranking carry the weight, and the parser stays transparent and testable.',
+      'Inferring DNA for live TMDB titles from sparse metadata without drowning out the hand-curated catalog.',
+      'Packaging a Python API and a Vite frontend as one deployable unit with no separate backend URL: on Vercel, API rewrites run before the SPA fallback so refreshed client routes still load and API calls still return JSON.',
+    ],
+    next: ['LLM-based query understanding', 'Semantic embeddings for retrieval', 'Poster art and personalized results'],
   },
   {
     id: 'portfolio',
@@ -397,7 +397,16 @@ export const roles: Role[] = [
     org: 'Wayne State University',
     place: 'Detroit, MI',
     refs: 'HEAD -> main',
-    diff: ['B.S. Computer Science with a minor in Mathematics', '3.97 GPA', 'Now working on a master\'s in Artificial Intelligence'],
+    diff: ['B.S. Computer Science with a minor in Mathematics, graduated May 2026', '3.97 GPA', 'Now pursuing a master\'s in Artificial Intelligence, expected May 2027'],
+  },
+  {
+    hash: 'b5e2c71',
+    date: 'Jul 2026 - now',
+    type: 'feat(lead)',
+    title: 'Full-Time Supervisor',
+    org: 'TravisMathew',
+    place: 'Troy, MI',
+    diff: ['Lead, train, and schedule 6-8 associates across inventory, merchandising, and customer operations', 'Analyze $75K-$125K+ in monthly sales and 250+ weekly transactions, tracking KPIs to inform staffing', 'Reconcile 1,000+ SKUs across POS and inventory systems to find discrepancies'],
   },
   {
     hash: '7c3d2b8',
@@ -406,7 +415,7 @@ export const roles: Role[] = [
     title: 'QA Test Engineer Intern',
     org: 'Accurate Technologies Inc.',
     place: 'Novi, MI',
-    diff: ['Automated and manual test cases for embedded automotive software across diagnostic and ECU interfaces', 'Found and resolved 30+ defects with debugging, regression testing, and root-cause analysis', 'Wrote test documentation and worked in Agile QA sprints supporting CI'],
+    diff: ['Reproduced, documented, and verified fixes for 50+ software defects with regression testing and root-cause analysis, tracked in TFS', 'Wrote and ran automated and manual tests for ATI VISION, VDA, and VDA VE in embedded automotive ECU test environments', 'Validated ECU communication, diagnostic behavior, and performance across test configurations'],
   },
   {
     hash: '4e8b1d0',
@@ -420,13 +429,13 @@ export const roles: Role[] = [
   },
   {
     hash: '9b2f6a4',
-    date: 'Aug 2024 - now',
+    date: 'Aug - Dec 2024',
     type: 'feat(infra)',
-    title: 'Student Assistant, C&IT',
+    title: 'Student Assistant Intern, C&IT Helpdesk',
     org: 'Wayne State University',
     place: 'Detroit, MI',
     refs: 'origin/cit',
-    diff: ['Built a self-service portal in C# and Blazor and imaged 500+ devices', 'Assembled and repaired machines, managed hardware inventory, and supported classroom AV', 'Supported network maintenance and research work with the High-Performance Computing team'],
+    diff: ['Built a C# and Blazor self-service portal that automates recurring IT support workflows for students and staff', 'Imaged and deployed 500+ Windows endpoints and resolved hardware, OS, and networking issues', 'Completed 7 rotations across Endpoint Engineering, Networking, Help Desk, Logistics, and the High-Performance Computing team'],
   },
   {
     hash: '2d7e5c1',
@@ -435,7 +444,7 @@ export const roles: Role[] = [
     title: 'Summer Technology Coach',
     org: 'Rocket Companies',
     place: 'Detroit, MI',
-    diff: ['Taught students HTML, CSS, and JavaScript by building a working platformer game with them', 'Guided projects from start to finish, including responsive design and performance tuning', 'Debugged collision detection, animation, and scoring with students'],
+    diff: ['Coached teams of 2-3 high school students through designing, building, and deploying an HTML, CSS, and JavaScript game in an 8-week, 140-hour program', 'Mentored students on movement, collision detection, scoring, animation, and responsive gameplay', 'Taught debugging while fixing cross-browser and cross-device issues'],
   },
   {
     hash: '6f1a8e9',
@@ -444,7 +453,7 @@ export const roles: Role[] = [
     title: 'Backend Software Developer Intern',
     org: 'NeverEnding',
     place: 'Remote',
-    diff: ['Built and optimized Django and DRF backends for financial applications', 'Shipped scalable Java backend features as part of a full website revamp', 'Integrated REST endpoints with React for secure frontend-backend communication'],
+    diff: ['Built and tested 15+ REST API endpoints for financial applications with Python, Django, and DRF', 'Integrated React interfaces with the backend for client-server data exchange', 'Contributed to an 8+ feature website revamp over 12 weeks, fixing frontend-backend integration issues and coordinating in GitHub and Jira'],
   },
   {
     hash: '0c4b7f2',
@@ -463,7 +472,6 @@ export const evidenceLabels: Record<string, string> = {
   ati: 'Accurate Technologies (internship)',
   cit: 'WSU C&IT portal',
   rocket: 'Rocket Companies (teaching)',
-  chatui: 'Simple Chat UI (resume project)',
 }
 
 export type SkillGroup = { key: string; label: string; items: { name: string; evidence?: string[] }[] }
@@ -475,10 +483,14 @@ export const skillGroups: SkillGroup[] = [
     { name: 'Python', evidence: ['whereabout', 'cinedna', '11planner', 'neverending'] },
     { name: 'TypeScript', evidence: ['whereabout', 'three-clues', 'portfolio'] },
     { name: 'JavaScript', evidence: ['home-cleaning', 'frantic-run', 'rocket'] },
-    { name: 'Java', evidence: ['neverending'] },
+    { name: 'Java' },
     { name: 'C#', evidence: ['cit'] },
-    { name: 'C++', evidence: ['chatui'] },
+    { name: 'C++' },
+    { name: 'C' },
     { name: 'SQL', evidence: ['home-cleaning', 'three-clues', '11planner'] },
+    { name: 'R' },
+    { name: 'Swift' },
+    { name: 'Bash' },
   ] },
   { key: 'ai_ml', label: 'AI / ML', items: [
     { name: 'Computer vision (CLIP)', evidence: ['whereabout'] },
@@ -490,11 +502,12 @@ export const skillGroups: SkillGroup[] = [
     { name: 'PyTorch', evidence: ['whereabout'] },
     { name: 'TensorFlow' },
     { name: 'NumPy' },
-    { name: 'MATLAB', evidence: ['chatui'] },
+    { name: 'MATLAB' },
   ] },
   { key: 'backend', label: 'Backend', items: [
     { name: 'FastAPI', evidence: ['whereabout', 'cinedna', '11planner'] },
     { name: 'Django / DRF', evidence: ['neverending'] },
+    { name: 'Node.js', evidence: ['home-cleaning'] },
     { name: 'Express', evidence: ['home-cleaning'] },
     { name: 'Cloudflare Workers', evidence: ['three-clues'] },
     { name: 'REST API design', evidence: ['cinedna', 'home-cleaning', 'neverending'] },
@@ -510,6 +523,8 @@ export const skillGroups: SkillGroup[] = [
     { name: 'PostgreSQL (Supabase)', evidence: ['11planner'] },
     { name: 'MySQL', evidence: ['home-cleaning'] },
     { name: 'SQLite (D1)', evidence: ['three-clues'] },
+    { name: 'MongoDB' },
+    { name: 'Firebase' },
   ] },
   { key: 'infra', label: 'Infra & tools', items: [
     { name: 'Docker', evidence: ['cinedna'] },
@@ -519,6 +534,7 @@ export const skillGroups: SkillGroup[] = [
     { name: 'Git' },
     { name: 'Linux' },
     { name: 'Jira', evidence: ['neverending'] },
+    { name: 'TFS', evidence: ['ati'] },
   ] },
   { key: 'testing', label: 'Testing & QA', items: [
     { name: 'Regression & root-cause analysis', evidence: ['ati'] },
@@ -533,13 +549,14 @@ export const skills: Record<string, string[]> = Object.fromEntries(skillGroups.m
 // Project results first: each number is also stated in its project's case study above.
 export const stats = [
   { value: 14, suffix: '', label: 'Ranking dimensions in CineDNA' },
-  { value: 54, suffix: '', label: 'Countries Whereabout is tested on' },
+  { value: 79, suffix: '', label: 'Countries Whereabout is tested on' },
   { value: 800, suffix: ' ms', label: 'Room sync in Three Clues' },
   { value: 3.97, suffix: '', label: 'GPA', decimals: 2 },
 ]
 
-// B-Roll: life off the clock. The section renders these, and the assistant answers from them.
+// Off-Screen: life outside work. The section renders these, and the assistant answers from them.
 export const hobbies: [string, string][] = [
+  ['Gym', 'My favorite hobby. Lifting is how I reset after a long day of building.'],
   ['Sports', 'Pickup games whenever I can get them. Basketball first, everything else after.'],
   ['Movies', 'Watching everything from the big releases to the deep cuts, then arguing about them.'],
   ['Food', 'Always trying somewhere new, and I review every spot I go to.'],
@@ -547,6 +564,7 @@ export const hobbies: [string, string][] = [
 
 export const favorites: [string, string][] = [
   ['All-time movie', 'Avengers: Infinity War'],
+  ['TV show', 'Stranger Things'],
   ['Sport', 'Basketball'],
-  ['Current food spot', "Dave's Hot Chicken"],
+  ['Go-to food', 'Chipotle'],
 ]

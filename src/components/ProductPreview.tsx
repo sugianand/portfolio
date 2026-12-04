@@ -115,22 +115,126 @@ function WherePreview() {
   )
 }
 
-const CLUES = ['Story · a farmer-pilot leaves his family behind', 'Director · known for bending time on screen', 'Character · a robot named TARS']
+// Real cards from the game's movie deck (lib/movie-bank.ts) and its scoring: solving on
+// clue 1, 2 or 3 earns 300, 200 or 100. Guesses stay hidden until the reveal, as in the
+// game, and "interstelar" shows the typo-tolerant matcher at work. `at` is the tick a guess
+// lands; stage follows from it.
+const PLAYERS = ['Ria', 'Dev', 'Sam', 'Kai'] as const
+type Guess = { who: (typeof PLAYERS)[number]; at: number; text: string; ok: boolean }
+const CLUE_ROUNDS: { round: number; title: string; meta: string; clues: readonly string[]; guesses: Guess[] }[] = [
+  {
+    round: 2, title: 'Interstellar', meta: '2014 · English',
+    clues: [
+      'A farmer decodes strange patterns in his daughter’s room and finds a secret space program.',
+      'Explorers travel through a wormhole to find a home for humanity, while time passes differently.',
+      'Cooper leaves Murph behind and pilots a mission with the robots TARS and CASE.',
+    ],
+    guesses: [
+      { who: 'Dev', at: 9, text: 'Gravity', ok: false },
+      { who: 'Ria', at: 20, text: 'interstelar', ok: true },
+      { who: 'Dev', at: 33, text: 'Interstellar', ok: true },
+      { who: 'Sam', at: 37, text: 'Ad Astra', ok: false },
+    ],
+  },
+  {
+    round: 3, title: '3 Idiots', meta: '2009 · Hindi',
+    clues: [
+      'Two former classmates search for a friend whose identity was never quite what it seemed.',
+      'Three engineering students clash with an unforgiving college director and a culture of rote learning.',
+      'Rancho, Farhan, and Raju study under “Virus” in the film associated with “All is well.”',
+    ],
+    guesses: [
+      { who: 'Kai', at: 10, text: 'Three Idiots', ok: true },
+      { who: 'Ria', at: 18, text: 'Taare Zameen Par', ok: false },
+      { who: 'Sam', at: 24, text: '3 Idiots', ok: true },
+      { who: 'Ria', at: 35, text: '3 idiots', ok: true },
+    ],
+  },
+  {
+    round: 4, title: 'Inception', meta: '2010 · English',
+    clues: [
+      'A specialist recruits a young architect for a mission built around a sleeping heir.',
+      'The mission requires planting an idea instead of stealing one.',
+      'A team enters dreams within dreams; a spinning top raises a final question.',
+    ],
+    guesses: [
+      { who: 'Ria', at: 8, text: 'Tenet', ok: false },
+      { who: 'Sam', at: 22, text: 'Inception', ok: true },
+      { who: 'Kai', at: 25, text: 'Inception', ok: true },
+      { who: 'Dev', at: 31, text: 'Shutter Island', ok: false },
+    ],
+  },
+]
+const CLUE_TICKS = 14
+const stageAt = (t: number) => Math.min(2, Math.floor(t / CLUE_TICKS))
+const START_SCORES: Record<string, number> = { Ria: 300, Dev: 400, Sam: 200, Kai: 300 }
+
+/** Per round: each player's solving guess (if any), last wrong guess, and the scores going in. */
+const CLUE_PLAN = (() => {
+  const totals = { ...START_SCORES }
+  return CLUE_ROUNDS.map((r) => {
+    const before = { ...totals }
+    const solve: Record<string, Guess & { pts: number }> = {}
+    for (const g of r.guesses) if (g.ok && !solve[g.who]) solve[g.who] = { ...g, pts: (3 - stageAt(g.at)) * 100 }
+    for (const [who, s] of Object.entries(solve)) totals[who] += s.pts
+    return { ...r, before, after: { ...totals }, solve }
+  })
+})()
 
 function CluesPreview() {
-  const [ref, tick] = useTicker(450)
-  const step = tick % 16
-  const shown = reduceMotion() ? 3 : Math.min(3, 1 + Math.floor(step / 4))
-  const points = [300, 200, 100][shown - 1]
-  const solved = step >= 13
+  const [ref, tick] = useTicker(150)
+  const cycle = 62
+  const still = reduceMotion()
+  const ri = Math.floor(tick / cycle) % CLUE_PLAN.length
+  const step = still ? cycle - 1 : tick % cycle
+  const r = CLUE_PLAN[ri]
+  const revealed = step >= CLUE_TICKS * 3
+  const stage = revealed ? 3 : stageAt(step)
+  const into = step - stage * CLUE_TICKS
+  const clue = r.clues[Math.min(stage, 2)]
+  const typed = still || revealed ? clue : clue.slice(0, into * 8)
+  const landed = r.guesses.filter((g) => g.at <= step)
+  const version = 212 + ri * 9 + landed.length + Math.min(stage, 3)
+  const scores = revealed && step >= CLUE_TICKS * 3 + 4 ? r.after : r.before
+  const ranked = [...PLAYERS].sort((a, b) => scores[b] - scores[a] || PLAYERS.indexOf(a) - PLAYERS.indexOf(b))
+  const top = Math.max(...Object.values(r.after))
   return (
     <div ref={ref}>
-      <Browser url="three-clues · room K7QD2X">
-        <div className="pv-clues">
-          <div className="pv-clue-top mono"><span>Round 2 / 5</span><span>{solved ? 'Solved' : `${points} pts`}</span></div>
-          <div className="pv-timer"><i style={{ transform: `scaleX(${solved ? 0 : 1 - (step % 4) / 4})` }} /></div>
-          {CLUES.map((c, i) => <p key={c} className={i < shown ? 'in' : ''}>{c}</p>)}
-          <div className={`pv-answer mono ${solved ? 'solved' : ''}`}>{solved ? 'Interstellar  +100' : '_ _ _ _ _ _ _ _ _ _ _ _'}</div>
+      <Browser url={`three-clues · room K7QD2X · v${version}`}>
+        <div className="pv-room">
+          <div className="pv-clue-top mono"><span>Round {r.round} / 5</span><span>{revealed ? 'Reveal' : `Clue ${stage + 1} · ${(3 - stage) * 100} pts`}</span></div>
+          <ol className="pv-strip mono">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className={revealed || i < stage ? 'done' : i === stage ? 'live' : ''}>
+                <span>Clue {i + 1}</span><b>{(3 - i) * 100}</b>
+                {i === stage && !revealed && <i key={`${ri}-${i}`} className="pv-clock" style={{ animationDuration: `${CLUE_TICKS * 150}ms` }} />}
+              </li>
+            ))}
+          </ol>
+          <div className="pv-screen">
+            {revealed
+              ? <p key={`t${ri}`} className="pv-title"><b>{r.title}</b><span className="mono">{r.meta}</span></p>
+              : <p key={`c${ri}-${stage}`}>{typed}{typed.length < clue.length && <i className="caret" />}</p>}
+          </div>
+          <ul className="pv-players" style={{ height: PLAYERS.length * 26 }}>
+            {PLAYERS.map((who) => {
+              const solved = r.solve[who] && r.solve[who].at <= step ? r.solve[who] : undefined
+              const miss = [...landed].reverse().find((g) => g.who === who && !g.ok)
+              const missFresh = miss && step - miss.at < 6 && !solved
+              let status: ReactNode = <span className="pv-wait">thinking…</span>
+              if (revealed) status = solved ? <span className="pv-ok">“{solved.text}” <b>+{solved.pts}</b></span> : <span className="pv-wait">missed</span>
+              else if (solved) status = <span className="pv-lock">locked in · clue {stageAt(solved.at) + 1}</span>
+              else if (missFresh) status = <span key={miss.at} className="pv-no">✕ not it</span>
+              return (
+                <li key={who} style={{ transform: `translateY(${ranked.indexOf(who) * 26}px)` }}>
+                  <b>{who}</b>
+                  {status}
+                  <i><em style={{ width: `${(scores[who] / top) * 100}%` }} /></i>
+                  <span className="mono">{scores[who]}</span>
+                </li>
+              )
+            })}
+          </ul>
         </div>
       </Browser>
     </div>
