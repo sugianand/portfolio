@@ -39,12 +39,12 @@ export function GitLog() {
 
   return (
     <section className="section gitlog" id="log">
-      <SectionHead index="03" kicker="Experience" title="Where I've" accent="worked." note="Every role is a commit. Click one for details." />
+      <SectionHead index="03" kicker="Experience" title="Where I've" accent="worked." note="Click any role to see what I did there." />
       <Reveal className="terminal-frame">
         <div className="frame-bar mono">
           <span className="lights"><i /><i /><i /></span>
-          <span>~/career — git log --graph --oneline</span>
-          <span>{roles.length} commits</span>
+          <span>~/career — git log</span>
+          <span>{roles.length} entries</span>
         </div>
         <ol className="commits mono">
           {roles.map((role) => {
@@ -55,17 +55,12 @@ export function GitLog() {
                   <span className="graph">{isOpen ? '◉' : '●'}</span>
                   <span className="commit-main">
                     <span className="msg">{role.title} <span className="at">@{'\u00a0'}{role.org}</span></span>
-                    <span className="commit-meta">
-                      <span className="hash">{role.hash}</span>
-                      {role.refs && <span className="refs">({role.refs})</span>}
-                      <span className="type">{role.type}</span>
-                    </span>
+                    <span className="commit-place">{role.place}</span>
                   </span>
                   <span className="date">{role.date}</span>
                 </button>
                 <div className="commit-body">
                   <div>
-                    <p className="diff-meta">Author: Suganeshwara Anand &lt;{profile.email}&gt;<br />Location: {role.place}</p>
                     <ul className="diff">
                       {role.diff.map((line) => <li key={line}><span aria-hidden="true">+</span>{line}</li>)}
                     </ul>
