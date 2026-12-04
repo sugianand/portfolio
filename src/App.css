@@ -233,25 +233,8 @@ body:has([aria-modal="true"], #ask-panel) .toasts { visibility: hidden; }
 /* A landscape photo takes two columns. Two columns plus the gap, at 5:3, stand as tall as a
    4:5 photo in one column to within a few pixels at every column width the grid uses. */
 .frame.wide { grid-column: span 2; }
-.frame img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid var(--line); }
+.frame img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid var(--line); }
 .frame.wide img { aspect-ratio: 5 / 3; object-position: 50% 60%; }
-.frame-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
-.frame-open img { display: block; transition: border-color .2s, transform .4s var(--ease); }
-.frame-open:hover img, .frame-open:focus-visible img { border-color: var(--accent); transform: scale(1.015); }
-/* Click-to-enlarge: the photo as large as the screen allows, with its caption and arrows. */
-.lb { position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; padding: clamp(10px, 3vh, 32px) var(--gutter); background: rgba(0, 0, 0, .86); backdrop-filter: blur(6px); animation: fade .2s ease both; }
-.lb-box { display: grid; gap: 10px; max-width: 100%; outline: none; animation: pop .25s var(--ease) both; }
-.lb-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: #f4f0e9; }
-.lb-caption { display: flex; align-items: center; gap: 12px; font: 700 clamp(18px, 2.2vw, 24px)/1.15 var(--display); letter-spacing: -.01em; text-transform: none; }
-.lb-caption::before { content: ''; width: 24px; height: 2px; background: var(--accent); }
-.lb-close { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: #aaa498; padding: 8px 10px; border: 1px solid #3a3a35; }
-.lb-close:hover, .lb-close:focus-visible { color: var(--accent); border-color: var(--accent); }
-.lb-figure { position: relative; margin: 0; touch-action: pan-y pinch-zoom; user-select: none; }
-.lb-figure img { display: block; max-width: calc(100vw - 2 * var(--gutter)); max-height: calc(100svh - 110px); width: auto; height: auto; border: 1px solid #2b2b27; animation: fade .25s ease both; }
-.lb-step { position: absolute; top: 50%; translate: 0 -50%; width: 44px; height: 44px; border-radius: 50%; font-size: 20px; color: #f4f0e9; background: rgba(10, 10, 9, .6); border: 1px solid rgba(244, 240, 233, .25); backdrop-filter: blur(6px); transition: background .2s, border-color .2s; }
-.lb-step:hover, .lb-step:focus-visible { background: var(--accent); border-color: var(--accent); color: #0a0a09; }
-.lb-prev { left: 10px; }
-.lb-next { right: 10px; }
 /* Captions sit on the photo like a subtitle: display type over a fade, led by an accent
    rule that stretches on hover. Fixed light colors, since the photo is dark in both themes. */
 .frame figcaption { position: absolute; inset: auto 1px 1px; display: flex; align-items: center; gap: 10px; padding: 44px 14px 13px; background: linear-gradient(to top, rgba(8, 8, 7, .88), rgba(8, 8, 7, .45) 55%, transparent); color: #f4f0e9; font: 700 17px/1.15 var(--display); letter-spacing: -.01em; text-shadow: 0 1px 8px rgba(0, 0, 0, .5); pointer-events: none; transition: padding .35s var(--ease); }
@@ -502,7 +485,7 @@ body:has([aria-modal="true"], #ask-panel) .toasts { visibility: hidden; }
   /* Backgrounds don't print, so tone cards go dark-on-white and drop the live previews. */
   .fgrid, .cgrid { grid-template-columns: 1fr 1fr; gap: 8pt; }
   .fcard, .fcard:nth-child(even), .ccard { display: flex; flex-direction: column; gap: 5pt; background: #fff !important; color: #111 !important; border: 1px solid var(--line); padding: 10pt; transform: none !important; break-inside: avoid; }
-  .fcard-preview, .ccard-glyph, .more-label, .reel, .lb { display: none; }
+  .fcard-preview, .ccard-glyph, .more-label, .reel { display: none; }
   .fcard-copy { gap: 5pt; }
   .fcard h3, .ccard .ptitle h3 { font-size: 15pt; color: #111; margin: 0; }
   .picon, .ccard .picon { width: 26pt; height: 26pt; border-radius: 6pt; color: var(--accent); border-color: var(--line); background: none; }
@@ -1038,5 +1021,5 @@ body:has([aria-modal="true"], #ask-panel) .toasts { visibility: hidden; }
    just ✕, widened so the lone glyph is still a 32px+ target. */
 @media (hover: none) and (pointer: coarse) {
   .esc-hint { display: none; }
-  .drawer-close, .ask-close, .rv-close, .lb-close { min-width: 32px; }
+  .drawer-close, .ask-close, .rv-close { min-width: 32px; }
 }

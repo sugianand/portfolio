@@ -29,11 +29,11 @@ Everything lives in [`src/data.ts`](./src/data.ts): `profile`, `projects` (cards
 
 ### Adding a photo to Off-Screen
 
-1. Put two copies in `public/broll/`: one about 800px on the long side for the grid (1200px for landscape), and one about 1600px in `public/broll/full/` with the same name for the enlarged view.
+1. Put the photo in `public/broll/`, about 800px on the long side (1200px for landscape).
 2. Strip metadata when you export them. Phone photos carry the GPS coordinates of where they were taken, and resizing with `sips` keeps them.
 3. Add a line to `frames` in [`src/components/Personal.tsx`](./src/components/Personal.tsx) with a caption and alt text that describes the photo. Add `wide: true` for landscape shots.
 
-`npm test` checks every photo: both copies exist, the alt text is real, the grid copy is under 450 KB, and neither copy has GPS data.
+`npm test` checks every photo: it exists, the alt text is real, it is under 450 KB, and it has no GPS data.
 
 ## Tech
 

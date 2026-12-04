@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { test } from 'node:test'
 
-// The Off-Screen photos: each one in the grid needs its larger copy for the enlarged view,
-// real alt text, a file small enough for the grid, and no location data left in it.
+// The Off-Screen photos: each one needs real alt text, a file small enough for the grid, and no location data left in it.
 const root = new URL('../', import.meta.url)
 const src = readFileSync(new URL('src/components/Personal.tsx', root), 'utf8')
 const frames = [...src.matchAll(/\{ caption: '([^']+)', src: '([^']+)', alt: '([^']+)'/g)].map(([, caption, path, alt]) => ({ caption, path, alt }))
@@ -29,11 +28,9 @@ test('the reel lists its photos', () => {
 for (const f of frames) {
   test(`photo "${f.caption}" is ready to show`, () => {
     assert.ok(existsSync(file(f.path)), `${f.path} is missing`)
-    const full = f.path.replace('/broll/', '/broll/full/')
-    assert.ok(existsSync(file(full)), `${full} is missing, so the enlarged view would break`)
     assert.ok(f.alt.length >= 20 && f.alt !== f.caption, `${f.caption}: alt text should describe the photo`)
     assert.ok(statSync(file(f.path)).size < 450_000, `${f.path} is too heavy for the grid`)
-    for (const p of [f.path, full]) assert.ok(!hasGps(readFileSync(file(p))), `${p} carries GPS location data`)
+    assert.ok(!hasGps(readFileSync(file(f.path))), `${f.path} carries GPS location data`)
   })
 }
 
