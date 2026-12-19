@@ -28,6 +28,9 @@
   --mono: 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --gutter: clamp(18px, 4vw, 56px);
   --ease: cubic-bezier(.2, .8, .2, 1);
+  --radius-card: 22px;
+  --radius-panel: 18px;
+  --radius-control: 10px;
 
   font-family: var(--sans);
   font-size: 16px;
