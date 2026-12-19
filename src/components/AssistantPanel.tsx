@@ -20,6 +20,12 @@ function sourceLabel(src: Source, title: string) {
   return 'Link'
 }
 
+/** "Whereabout (AI, 2026): A geography game…" → the name in bold, then the rest. */
+function splitHead(text: string): [string, string] {
+  const at = text.indexOf(': ')
+  return at > 0 && at < 72 ? [text.slice(0, at + 1), text.slice(at + 1)] : ['', text]
+}
+
 type Props = { draft: () => string; turns: Turn[]; busy: boolean; onAsk: (q: string) => void; onClose: () => void }
 
 /** The open assistant. Mounted only while open, so it loads as its own chunk on first use. */
@@ -55,9 +61,10 @@ export function AssistantPanel({ draft, turns, busy, onAsk: ask, onClose }: Prop
   return (
     <section className="ask" id="ask-panel" role="dialog" aria-label="Ask about Sugi">
       <div className="ask-head">
-        <div>
+        <span className="ask-avatar" aria-hidden="true">S</span>
+        <div className="ask-title">
           <strong>Ask about Sugi</strong>
-          <span className="mono">BM25 retrieval over this site&apos;s verified data · every answer is quoted and cited</span>
+          <span><i aria-hidden="true" />Answers quoted from this site, with sources</span>
         </div>
         <button type="button" className="mono ask-close" onClick={onClose} aria-label="Esc, close assistant"><span className="esc-hint">esc </span>✕</button>
       </div>
@@ -65,7 +72,9 @@ export function AssistantPanel({ draft, turns, busy, onAsk: ask, onClose }: Prop
       <div className="ask-log" ref={logRef} aria-live="polite">
         {!turns.length && (
           <div className="ask-empty">
-            <p>Ask anything about Sugi&apos;s projects, experience, or skills. Answers come only from what this site states, so there&apos;s nothing invented.</p>
+            <p className="ask-hello">Hey there 👋</p>
+            <p>Ask me anything about Sugi&apos;s projects, experience, or skills. I only answer from what this site says, so nothing is made up.</p>
+            <p className="ask-try mono">Try asking</p>
             <div className="ask-suggest">
               {SUGGESTIONS.map((s) => <button key={s} type="button" onClick={() => ask(s)}>{s}</button>)}
             </div>
@@ -78,11 +87,14 @@ export function AssistantPanel({ draft, turns, busy, onAsk: ask, onClose }: Prop
               <p className="ask-q">{t.q}</p>
               {t.a.snippets.length ? (
                 <div className="ask-a">
-                  {t.a.snippets.map((s, j) => <p key={s.doc.id}>{s.text} <sup className="mono">[{j + 1}]</sup></p>)}
+                  {t.a.snippets.map((s, j) => {
+                    const [head, body] = splitHead(s.text)
+                    return <p key={s.doc.id}>{head && <b>{head}</b>}{body} <sup className="mono">{j + 1}</sup></p>
+                  })}
                   <div className="ask-sources">
                     {sources.map((d, j) => (
                       <button key={d.id} type="button" onClick={() => go(d.source)}>
-                        <span className="mono">[{j + 1}]</span> {sourceLabel(d.source, d.title)} →
+                        <span className="mono">{j + 1}</span> {sourceLabel(d.source, d.title)} <em aria-hidden="true">→</em>
                       </button>
                     ))}
                   </div>
@@ -106,7 +118,9 @@ export function AssistantPanel({ draft, turns, busy, onAsk: ask, onClose }: Prop
       <form className="ask-form" onSubmit={submit}>
         <label className="sr-only" htmlFor="ask-input">Your question</label>
         <input id="ask-input" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} placeholder="e.g. FastAPI projects?" maxLength={200} autoComplete="off" />
-        <button type="submit" disabled={!input.trim() || busy}>Ask</button>
+        <button type="submit" disabled={!input.trim() || busy} aria-label="Ask">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
       </form>
     </section>
   )

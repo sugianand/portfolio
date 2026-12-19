@@ -411,8 +411,10 @@ test('answers life off the clock from the Off-Screen section', () => {
   assert.match(answer("What's his favorite show?").snippets.map((x) => x.text).join(' '), /Stranger Things/)
   assert.match(answer("What's his favorite food?").snippets.map((x) => x.text).join(' '), /Chipotle/)
   assert.match(answer('Does he like basketball?').snippets[0].text, /Basketball/)
-  assert.equal(answer('Does he go to the gym?').snippets[0]?.doc.id, 'hobbies')
-  for (const q of ['Does he lift?', 'Does he work out?', 'Does he exercise?']) assert.equal(answer(q).snippets[0]?.doc.id, 'hobbies', q)
+  // The site no longer lists the gym, so working out is not mistaken for his jobs either.
+  for (const q of ['Does he go to the gym?', 'Does he lift?', 'Does he work out?', 'Does he exercise?']) assert.equal(answer(q).snippets.length, 0, q)
+  for (const q of ['Does he like to travel?', 'Does he go on trips?', "What's his favorite hobby?"]) assert.equal(answer(q).snippets[0]?.doc.id, 'hobbies', q)
+  assert.match(answer("What's his favorite hobby?").snippets[0].text, /Top hobbies: travel\./)
   // Movie questions about his work still go to the work.
   assert.equal(answer('How does CineDNA rank movies?').snippets[0].doc.id, 'cinedna-summary')
   assert.notEqual(answer('What are his research interests?').snippets[0]?.doc.id, 'hobbies')

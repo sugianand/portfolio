@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { emit, unlock, useStore } from '../lib/store'
+import { introWillPlay } from '../lib/intro'
+import { emit, on, unlock, useStore } from '../lib/store'
 
 type Particle = { x: number; y: number; tx: number; ty: number; vx: number; vy: number; accent: boolean }
 
@@ -37,7 +38,9 @@ export function ParticleName() {
     let height = 0
     let raf = 0
     let visible = true
-    let released = performance.now() + 150
+    // Behind the title card the name waits, then gathers as the curtains part.
+    let released = performance.now() + (introWillPlay ? 1e9 : 150)
+    const offIntro = on('intro-done', () => { released = performance.now() })
     // After a click the name floats apart in slow motion until this time.
     let drifting = 0
     let disposed = false
@@ -227,6 +230,7 @@ export function ParticleName() {
     window.addEventListener('resize', onResize)
 
     return () => {
+      offIntro()
       redrawRef.current = undefined
       disposed = true
       cancelAnimationFrame(raf)

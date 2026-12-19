@@ -197,7 +197,7 @@ export function hexToRgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
 }
 
-type BusEvent = 'confetti' | 'palette' | 'shortcuts' | 'recruiter' | 'assistant' | 'scatter'
+type BusEvent = 'confetti' | 'palette' | 'shortcuts' | 'recruiter' | 'assistant' | 'scatter' | 'intro-done'
 const bus = new EventTarget()
 export const emit = (event: BusEvent) => bus.dispatchEvent(new Event(event))
 export const on = (event: BusEvent, handler: () => void) => {

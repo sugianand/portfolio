@@ -1,5 +1,11 @@
-import { favorites, hobbies } from '../data'
+import type { CSSProperties, ReactNode } from 'react'
+import { hobbies } from '../data'
 import { Reveal } from './effects'
+import { STOPS } from '../lib/trips'
+import { useInView } from '../lib/useInView'
+import { Globe } from './Globe'
+import { HoopReel } from './Hoops'
+import { BowlScene, CinemaScene } from './Scenes'
 import { SectionHead } from './Sections'
 
 // Add a photo by setting `src` (e.g. '/broll/court.jpg' in public/), sized for the grid.
@@ -19,42 +25,60 @@ const frames: Frame[] = [
   { caption: 'Mid-jumper' },
 ]
 
+const SCENES: Record<string, () => ReactNode> = { Cinema: CinemaScene, Sports: HoopReel, Food: BowlScene }
+
+/** A photo that develops as it scrolls in: washed out and soft, then sharp. */
+function Shot({ f, n }: { f: Frame & { src: string }; n: number }) {
+  const [ref, seen] = useInView<HTMLElement>(0.25)
+  return (
+    <figure ref={ref} className={`frame${f.wide ? ' wide' : ''}${seen ? ' in' : ''}`} style={{ '--i': n % 3 } as CSSProperties}>
+      <img src={f.src} alt={f.alt ?? f.caption} loading="lazy" decoding="async" />
+      <figcaption>{f.caption}</figcaption>
+    </figure>
+  )
+}
+
 const shots = frames.filter((f): f is Frame & { src: string } => Boolean(f.src))
 
 export function Personal() {
   return (
     <section className="section personal" id="personal">
       <SectionHead index="05" kicker="Off-Screen" title="Life," accent="unscripted." note="The footage between the work: what I do when I'm not shipping code." />
-      <div className="personal-grid">
-        <Reveal className="hobbies">
-          {hobbies.map(([name, text], n) => (
-            <div key={name} className="hobby">
-              <span className="mono">{String(n + 1).padStart(2, '0')}</span>
-              <h3>{name}</h3>
-              <p>{text}</p>
-            </div>
-          ))}
-        </Reveal>
-        <Reveal className="facts" delay={120}>
-          <dl>
-            {favorites.map(([k, v]) => (
-              <div key={k}>
-                <dt className="mono">{k}</dt>
-                <dd>{v}</dd>
+      <Reveal className="hobbies">
+        {hobbies.map((h) => {
+          const Art = SCENES[h.name]
+          return (
+            <article key={h.name} className={`hobby hue-${h.name.toLowerCase()}${h.top ? ' hobby-lead' : ''}`}>
+              {Art && <Art />}
+              <div className="hobby-body">
+                {h.top && <p className="hobby-badge mono">★ Favorite hobby</p>}
+                <h3>{h.name}</h3>
+                <p className="hobby-text">{h.text}</p>
+                {h.top && (
+                  <ul className="hobby-stops mono" aria-label="Places from the photos">
+                    {STOPS.map((stop) => <li key={stop.name}>{stop.name}</li>)}
+                  </ul>
+                )}
+                {h.favorites && (
+                  <dl className="hobby-favs">
+                    {h.favorites.map(([k, v]) => (
+                      <div key={k}>
+                        <dt className="mono">{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
               </div>
-            ))}
-          </dl>
-        </Reveal>
-      </div>
+              {h.top && <Globe />}
+            </article>
+          )
+        })}
+      </Reveal>
 
       {shots.length > 0 && (
         <Reveal className="reel">
-          {shots.map((f) => (
-            <figure key={f.caption} className={f.wide ? 'frame wide' : 'frame'}>
-              <img src={f.src} alt={f.alt ?? f.caption} loading="lazy" decoding="async" />
-              <figcaption>{f.caption}</figcaption>
-            </figure>
-          ))}
+          {shots.map((f, n) => <Shot key={f.caption} f={f} n={n} />)}
         </Reveal>
       )}
     </section>

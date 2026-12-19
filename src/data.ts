@@ -555,16 +555,14 @@ export const stats = [
 ]
 
 // Off-Screen: life outside work. The section renders these, and the assistant answers from them.
-export const hobbies: [string, string][] = [
-  ['Gym', 'My favorite hobby. Lifting is how I reset after a long day of building.'],
-  ['Sports', 'Pickup games whenever I can get them. Basketball first, everything else after.'],
-  ['Movies', 'Watching everything from the big releases to the deep cuts, then arguing about them.'],
-  ['Food', 'Always trying somewhere new, and I review every spot I go to.'],
+// Each hobby carries its own favorites, so the page shows them on the same row.
+// `top` marks a favorite hobby.
+export type Hobby = { name: string; text: string; top?: boolean; favorites?: [string, string][] }
+export const hobbies: Hobby[] = [
+  { name: 'Travel', top: true, text: 'Road trips with the bois: ATV trails in the mountains, weekends in Chicago.' },
+  { name: 'Cinema', text: 'Watching everything from the big releases to the deep cuts, then arguing about them.', favorites: [['All-time movie', 'Avengers: Infinity War'], ['TV show', 'Stranger Things']] },
+  { name: 'Sports', text: 'Pickup games whenever I can get them. Basketball first, everything else after.', favorites: [['Sport', 'Basketball']] },
+  { name: 'Food', text: 'Always trying somewhere new, and I review every spot I go to.', favorites: [['Go-to food', 'Chipotle']] },
 ]
 
-export const favorites: [string, string][] = [
-  ['All-time movie', 'Avengers: Infinity War'],
-  ['TV show', 'Stranger Things'],
-  ['Sport', 'Basketball'],
-  ['Go-to food', 'Chipotle'],
-]
+export const favorites: [string, string][] = hobbies.flatMap((h) => h.favorites ?? [])

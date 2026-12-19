@@ -50,7 +50,7 @@ export function buildKnowledge(): Doc[] {
     title: 'Hobbies and interests: what Sugi does for fun outside work',
     // Favorites come before the hobby blurbs: "favorite food" matches both "Food: Always trying…"
     // and "Go-to food: Chipotle.", and on a tie the earlier sentence is quoted.
-    text: `Hobbies: ${hobbies.map(([name]) => name.toLowerCase()).join(', ')}. ${favorites.map(([k, v]) => `${k}: ${v}.`).join(' ')} ${hobbies.map(([name, text]) => `${name}: ${text}`).join(' ')}`,
+    text: `Hobbies: ${hobbies.map((h) => h.name.toLowerCase()).join(', ')}. ${favorites.map(([k, v]) => `${k}: ${v}.`).join(' ')} Top hobbies: ${hobbies.filter((h) => h.top).map((h) => h.name.toLowerCase()).join(' and ')}. ${hobbies.map((h) => `${h.name}: ${h.text}`).join(' ')}`,
     source: { kind: 'section', id: 'personal' },
   })
 

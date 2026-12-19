@@ -200,11 +200,16 @@ export function tokenize(text: string) {
     .replace(/\bteam[\s-]?(player|work|mates?)\b|\b(work(ed|s)?|been) (on|in|with|as part of) (a |the )?teams?\b|\bcollaborat\w*/g, 'contributors agile')
     // "What does he do for fun?" or "outside of work" asks about the Off-Screen section, not his jobs.
     // "His favorite movie" is one of those favorites, not Movie in Three Clues.
+    // "Favorite hobby" is the top-hobby line, not the favorites (movie, show, food).
+    .replace(/\bfavou?rite hobb(y|ies)\b/g, 'top hobbies')
     .replace(/\b(outside (of )?work|off the clock|free time|spare time|for fun|(?<!(research|technical|academic) )interests|hobby)\b/g, 'hobbies')
     .replace(/\bfavou?rite (movies?|films?|sports?|foods?|restaurants?|spots?)\b/g, 'hobbies $1')
     // "Show" is a stop word ("show me his GitHub"), so a favorite show is asked for as TV.
     .replace(/\bfavou?rite (tv )?(shows?|series)\b/g, 'hobbies tv')
-    // Working out is the gym hobby, not work.
+    // Trips and restaurants are the Travel and Food hobbies.
+    .replace(/\b(road ?)?(trips?|travel\w*|vacations?)\b/g, 'travel trips')
+    .replace(/\b(restaurants?|eat(s|ing)? out)\b/g, 'food restaurants')
+    // Working out is not work: the site lists no gym, so these find nothing rather than his jobs.
     .replace(/\b(work(s|ing)? ?outs?|exercis(e|es|ing)|lift(s|ing)?( weights)?|weightlifting)\b/g, 'gym')
     // The data has no phone number, and "number" alone would match the stats.
     .replace(/\b(phone|cell|mobile) (number|no)\b/g, 'phone')

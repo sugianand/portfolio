@@ -9,6 +9,8 @@ import { Assistant } from './components/Assistant'
 import { RecruiterView } from './components/RecruiterView'
 import { ShaderBackdrop } from './components/ShaderBackdrop'
 import { Contact, Footer, GitLog, Marquee } from './components/Sections'
+import { TitleCard } from './components/TitleCard'
+import { introWillPlay } from './lib/intro'
 
 // Below-the-fold sections load as separate chunks so the first paint only parses what it
 // shows. Each fallback keeps the section's id, so #section deep links and the nav still
@@ -67,12 +69,15 @@ const useInitialSectionHash = () => {
 
 function App() {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [intro, setIntro] = useState(introWillPlay)
+  const endIntro = useCallback(() => setIntro(false), [])
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
   useInitialSectionHash()
 
   return (
     <>
       <SkipLink />
+      {intro && <TitleCard onDone={endIntro} />}
       <ShaderBackdrop />
       <FilmHud />
       <Nav items={navItems} extra={<><ThemeReset /><ThemeToggle /><AchievementButton onOpen={() => setDrawerOpen(true)} /></>} />
