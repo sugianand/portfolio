@@ -163,7 +163,7 @@ const cases: [string, RegExp][] = [
   ['What is Three Clues?', /^three-clues-summary$/],
   ['What is Movie in Three Clues?', /^three-clues-summary$/],
   ['What is the Home Cleaning Platform?', /^home-cleaning-summary$/],
-  ['What is The Frantic Run?', /^frantic-run-summary$/],
+  ['What is Spin the Plate?', /^spin-the-plate-summary$/],
   // "Go" the verb still works; only the language is missing from the data.
   ['Where did he go to school?', /^education$/],
   // Names that appear only in a project's stack or a role's place still answer.
@@ -186,8 +186,8 @@ const cases: [string, RegExp][] = [
   ['What does he excel at?', /^looking$/],
   ['What are his top skills?', /^skills-/],
   // Plurals like "games" and "roles" keep their e, so they meet "game" and "role".
-  ['Has he built games?', /^(whereabout|three-clues|frantic-run)-/],
-  ['What games has he made?', /^(three-clues|frantic-run)-summary$/],
+  ['Has he built games?', /^(whereabout|three-clues|spin-the-plate)-/],
+  ['What games has he made?', /^(three-clues|spin-the-plate)-summary$/],
   // Roles he wants are not roles he has held.
   ['What roles is he targeting?', /^looking$/],
   ['Is he open to full-time roles?', /^looking$/],
@@ -268,7 +268,7 @@ test('strips -es only after a hissing sound', () => {
 
 test('lists both games when asked about games', () => {
   const ids = answer('Has he built games?').snippets.map((s) => s.doc.source.kind === 'project' && s.doc.source.id)
-  assert.ok(ids.includes('three-clues') && ids.includes('frantic-run'), String(ids))
+  assert.ok(ids.includes('three-clues') && ids.includes('spin-the-plate'), String(ids))
 })
 
 test('lists the projects a category filter shows for "<category> projects"', () => {
@@ -326,8 +326,8 @@ test('answers about the project or employer a question names', () => {
   assert.match(cineDNA.text, /Stack: Python, FastAPI/)
   assert.equal(answer('What skills did he use at Accurate Technologies?').snippets[0].doc.id, 'role-7c3d2b8')
   assert.equal(answer('What is the stack of Movie in Three Clues?').snippets[0].doc.id, 'three-clues-summary')
-  // One word of a longer name is not the name: "run" is not The Frantic Run.
-  assert.notEqual(answer('What projects run in CI?').snippets[0]?.doc.id, 'frantic-run-summary')
+  // One word of a longer name is not the name: "plate" is not Spin the Plate.
+  assert.notEqual(answer('Has he worked on license plate recognition?').snippets[0]?.doc.id, 'spin-the-plate-summary')
 })
 
 test('reads "good at" as strengths only when nothing follows it', () => {
@@ -337,7 +337,7 @@ test('reads "good at" as strengths only when nothing follows it', () => {
 
 test('keeps ML terms apart from look-alike words', () => {
   assert.ok(!answer('Has he worked with embeddings?').snippets.some((s) => s.doc.id === 'role-7c3d2b8'))
-  assert.ok(!answer('Has he fine-tuned models?').snippets.some((s) => s.doc.id === 'frantic-run-lessons'))
+  assert.ok(!answer('Has he fine-tuned models?').snippets.some((s) => s.doc.id === 'spin-the-plate-lessons'))
   assert.ok(answer('Has he worked with computer vision?').snippets.some((s) => s.doc.id === 'whereabout-summary'))
   assert.equal(answer('Has he tested embedded software?').snippets[0].doc.id, 'role-7c3d2b8')
   assert.equal(answer('What computer science degree does he have?').snippets[0].doc.id, 'education')
@@ -351,7 +351,7 @@ test('refuses kinds of apps and deployments the data never mentions', () => {
   for (const q of ['Has he done mobile development?', 'Does he do iOS development?', 'Has he done Android development?']) {
     assert.equal(answer(q).snippets.length, 0, q)
   }
-  assert.equal(answer('Has he done game development?').snippets[0].doc.id, 'frantic-run-summary')
+  assert.match(answer('Has he done game development?').snippets[0].doc.id, /^(three-clues|spin-the-plate)-summary$/)
   assert.equal(answer('Has he built a realtime system?').snippets[0].doc.id, 'three-clues-summary')
   assert.equal(answer('Has he built a Next.js app?').snippets[0].doc.id, '11planner-summary')
 })
@@ -372,7 +372,7 @@ test('leads with the skill when a question names it by one of its aliases', () =
 
 test('refuses kinds of databases, APIs, and clouds the data never mentions', () => {
   // These quoted his SQL databases, REST APIs, or Docker as if he had used them.
-  for (const q of ['Has he used Pinecone vector database?', 'Has he used vector databases?', 'Has he used a NoSQL database?', 'Has he used GraphQL APIs?', 'Has he used Azure cloud?', 'Does he know Tailwind CSS?']) {
+  for (const q of ['Has he used Pinecone vector database?', 'Has he used vector databases?', 'Has he used a NoSQL database?', 'Has he used GraphQL APIs?', 'Has he used Azure cloud?', 'Does he know Sass?']) {
     assert.equal(answer(q).snippets.length, 0, q)
   }
   assert.match(answer('Has he used a relational database?').snippets[0].doc.id, /^(skills-data|home-cleaning-arch)$/)

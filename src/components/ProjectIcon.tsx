@@ -51,12 +51,13 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M12 11.6l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" />
     </>
   ),
-  // A runner with speed lines.
-  'frantic-run': (
+  // A wedged plate with a fork for a pointer.
+  'spin-the-plate': (
     <>
-      <circle cx="15.5" cy="4.6" r="1.8" />
-      <path d="M14.4 7.6 11.6 12l3 2.6V20M12.6 9.4l-3 .9M14.6 8.4l3 2.2M11.6 12l-3.4 4.4" />
-      <path d="M2.5 9.5h4M2 13h3.5M3 16.5h2.5" />
+      <circle cx="12" cy="14" r="7.5" />
+      <circle cx="12" cy="14" r="2.4" />
+      <path d="M12 16.400v5.100M14.1 12.800l4.4-2.500M9.9 12.800l-4.4-2.5" />
+      <path d="M10 2v2.200a2 2 0 0 0 4 0V2M12 2v6.5" />
     </>
   ),
 }

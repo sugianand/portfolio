@@ -38,7 +38,7 @@ export type Project = {
   year: string
   kind: string
   categories: Category[]
-  /** Shown in the featured row with a live product preview. */
+  /** Shown in the featured row with a demo. */
   featured?: boolean
   tagline: string
   body: string
@@ -187,7 +187,10 @@ export const projects: Project[] = [
     tagline: 'Movies by how they feel, not by genre.',
     body: 'Describe a vibe in plain language; CineDNA ranks films across 14 weighted "DNA" dimensions.',
     stack: ['Python', 'FastAPI', 'React', 'Vite', 'TMDB API', 'Vercel', 'Docker', 'GitHub Actions'],
-    links: [{ label: 'Source', href: 'https://github.com/sugianand/CineDNA' }],
+    links: [
+      { label: 'Live', href: 'https://cinedna-hpji.onrender.com' },
+      { label: 'Source', href: 'https://github.com/sugianand/CineDNA' },
+    ],
     tone: 'orange',
     role: 'Solo: design, backend, ranking engine, frontend, deployment',
     status: 'Working prototype, actively developed',
@@ -239,7 +242,7 @@ export const projects: Project[] = [
     categories: ['AI', 'Full Stack'],
     featured: true,
     tagline: 'The site you are on is a project too.',
-    body: 'Hand-written WebGL, a live CineDNA demo, and an in-browser retrieval assistant.',
+    body: 'Hand-coded WebGL, a live CineDNA demo, and an in-browser retrieval assistant.',
     stack: ['React 19', 'TypeScript', 'WebGL (GLSL)', 'Canvas 2D', 'Vite', 'GitHub Actions', 'Vercel'],
     links: [{ label: 'Source', href: 'https://github.com/sugianand/portfolio' }],
     tone: 'ink',
@@ -355,25 +358,31 @@ export const projects: Project[] = [
     challenges: ['A split deployment: CORS, environment variables, and a database reachable from serverless functions.'],
   },
   {
-    id: 'frantic-run',
-    title: 'The Frantic Run',
-    year: '2024',
-    kind: 'Game / JavaScript',
+    id: 'spin-the-plate',
+    title: 'Spin the Plate',
+    year: '2026',
+    kind: 'Game / Web',
     categories: ['Games'],
-    tagline: 'Fast loops. Real feel.',
-    body: 'An endless runner on a hand-written game loop.',
-    stack: ['JavaScript', 'HTML Canvas', 'SCSS'],
-    links: [
-      { label: 'Source', href: 'https://github.com/sugianand/Frantic_Run' },
+    tagline: "Can't pick dinner? Spin it.",
+    body: 'A dinner-picking game with 169 dishes, rarity pulls, daily quests, and synthesized sound.',
+    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Web Audio', 'Canvas'],
+    links: [{ label: 'Live', href: 'https://spin-the-plate.vercel.app' }],
+    tone: 'orange',
+    role: 'Solo, built with v0',
+    status: 'Live at spin-the-plate.vercel.app',
+    problem: 'Picking dinner takes longer than eating it.',
+    overview: 'Spin a plate of dishes, and the game rolls a twist, a side, and a drink to go with whatever lands. Levels unlock new platters and plate skins, and everything saves in the browser.',
+    why: 'I wanted a small idea to feel great to play: the spin, the sound, and one more reason to come back tomorrow.',
+    features: [
+      '169 dishes across 9 platters, with a veg-only filter',
+      'Weighted rarity from Common to Legendary, plus golden wedges',
+      'Every sound synthesized with Web Audio, with no audio files',
+      'Daily quests, streaks, levels, and unlockable plate skins',
     ],
-    tone: 'blue',
-    role: 'Solo',
-    status: 'Complete',
-    problem: 'Game feel lives in milliseconds.',
-    overview: 'Dodge obstacles as speed climbs. Physics, collisions, scoring, and rendering all run on my own loop, no engine.',
-    why: 'Writing the loop myself was the fastest way to learn what an engine actually does.',
-    features: ['Responsive jump and movement physics', 'Collision detection with forgiving hitboxes', 'Difficulty that ramps with speed', 'An optimized animation loop'],
-    challenges: ['Steady frame rates on slower machines by cutting per-frame allocation.', 'Tuning jump arcs, hitbox padding, and spawn pacing so a loss feels fair.'],
+    challenges: [
+      'Giving everyone the same daily quests without a server, by seeding a small random generator with the date.',
+      'Saves that survive a blocked or corrupt browser store, so a bad save never stops the game.',
+    ],
   },
 ]
 
@@ -481,8 +490,8 @@ export type SkillGroup = { key: string; label: string; items: { name: string; ev
 export const skillGroups: SkillGroup[] = [
   { key: 'languages', label: 'Languages', items: [
     { name: 'Python', evidence: ['whereabout', 'cinedna', '11planner', 'neverending'] },
-    { name: 'TypeScript', evidence: ['whereabout', 'three-clues', 'portfolio'] },
-    { name: 'JavaScript', evidence: ['home-cleaning', 'frantic-run', 'rocket'] },
+    { name: 'TypeScript', evidence: ['whereabout', 'three-clues', 'portfolio', 'spin-the-plate'] },
+    { name: 'JavaScript', evidence: ['home-cleaning', 'rocket'] },
     { name: 'Java' },
     { name: 'C#', evidence: ['cit'] },
     { name: 'C++' },
@@ -514,10 +523,10 @@ export const skillGroups: SkillGroup[] = [
   ] },
   { key: 'frontend', label: 'Frontend', items: [
     { name: 'React', evidence: ['cinedna', 'three-clues', 'portfolio', 'neverending'] },
-    { name: 'Next.js', evidence: ['whereabout', 'three-clues', '11planner'] },
+    { name: 'Next.js', evidence: ['whereabout', 'three-clues', '11planner', 'spin-the-plate'] },
     { name: 'Blazor', evidence: ['cit'] },
     { name: 'WebGL / GLSL', evidence: ['portfolio'] },
-    { name: 'Canvas', evidence: ['portfolio', 'frantic-run'] },
+    { name: 'Canvas', evidence: ['portfolio', 'spin-the-plate'] },
   ] },
   { key: 'data', label: 'Databases', items: [
     { name: 'PostgreSQL (Supabase)', evidence: ['11planner'] },

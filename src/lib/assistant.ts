@@ -62,7 +62,7 @@ const getSources = () =>
     ...roles.map((r) => ({ name: r.org, match: (d: Doc) => d.id === `role-${r.hash}` })),
   ].map(({ name, match }) => ({ tokens: tokenize(name).filter((t) => !GENERIC.has(t) && !INTENT_WORDS.has(t)), match })))
 
-// More than half of the name, so "run" alone is not The Frantic Run, nor "movie" Movie in Three Clues.
+// More than half of the name, so "plate" alone is not Spin the Plate, nor "movie" Movie in Three Clues.
 // When the source has passages of the wanted kind ("CineDNA's architecture"), the kind still decides.
 // With no kind word a named project alone decides (see rerank): "How accurate is
 // Whereabout?" is about Whereabout, though "accurate" is a third of an employer's name.
