@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { evidenceLabels, profile, projects, skillGroups, stats } from '../data'
-import { LOGOS } from '../lib/logos'
+import { GLYPHS, LOGOS } from '../lib/logos'
 import { CountUp, Reveal } from './effects'
 import { SectionHead } from './Sections'
 
@@ -53,48 +53,51 @@ export function About() {
 
 const evidenceName = (key: string) => projects.find((p) => p.id === key)?.title ?? evidenceLabels[key] ?? key
 
-/** Skills in plain rows by family. Hover, focus, or tap one to see where it was used. */
+function SkillMark({ name }: { name: string }) {
+  if (LOGOS[name]) return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={LOGOS[name]} /></svg>
+  return <svg className="skill-glyph" viewBox="1.5 1.5 21 21" aria-hidden="true"><path d={GLYPHS[name]} /></svg>
+}
+
+/** Every skill as a large mark and name, by family. Hover, focus, or tap one to see where it was used. */
 function SkillMap() {
   const [active, setActive] = useState<string | null>(null)
-  const all = skillGroups.flatMap((g) => g.items)
-  const item = all.find((i) => i.name === active)
 
   return (
     <Reveal className="skillmap">
       <h3 className="block-title">Skills</h3>
-      <div className="skill-rows">
-        {skillGroups.map((g) => (
-          <div key={g.key} className={`skill-row fam-${g.key}`}>
-            <p className="mono">{g.label}</p>
-            <ul>
-              {g.items.map((i) => (
-                <li key={i.name}>
-                  <button
-                    type="button"
-                    className={`chip-skill ${i.evidence ? '' : 'chip-noev'} ${active === i.name ? 'active' : ''}`}
-                    onPointerEnter={() => setActive(i.name)}
-                    onFocus={() => setActive(i.name)}
-                    onClick={() => setActive(i.name)}
-                    aria-pressed={active === i.name}
-                  >
-                    {LOGOS[i.name]
-                      ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d={LOGOS[i.name]} /></svg>
-                      : <i aria-hidden="true" />}
-                    {i.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+      <p className="skill-hint">Hover or tap one to see where I&apos;ve used it. Faded ones aren&apos;t in a public project yet.</p>
+      <div className="skill-rows" onPointerLeave={() => setActive(null)}>
+        {skillGroups.map((g) => {
+          const item = g.items.find((i) => i.name === active)
+          return (
+            <div key={g.key} className={`skill-row fam-${g.key}`}>
+              <div className="skill-side">
+                <h4>{g.label}</h4>
+                <p className="skill-evidence" aria-live="polite">
+                  {item && <><b>{item.name}</b> {item.evidence ? item.evidence.map(evidenceName).join(', ') : 'No public project yet'}</>}
+                </p>
+              </div>
+              <ul>
+                {g.items.map((i) => (
+                  <li key={i.name} className={i.name.length > 18 ? 'skill-long' : undefined}>
+                    <button
+                      type="button"
+                      className={`chip-skill ${i.evidence ? '' : 'chip-noev'} ${active === i.name ? 'active' : ''}`}
+                      onPointerEnter={() => setActive(i.name)}
+                      onFocus={() => setActive(i.name)}
+                      onClick={() => setActive(i.name)}
+                      aria-pressed={active === i.name}
+                    >
+                      <SkillMark name={i.name} />
+                      {i.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })}
       </div>
-      <p className="skill-evidence" aria-live="polite">
-        {item
-          ? item.evidence
-            ? <><b>{item.name}</b> <span className="mono">used in</span> {item.evidence.map(evidenceName).join(' · ')}</>
-            : <><b>{item.name}</b> <span className="mono">no public project yet</span></>
-          : <span className="mono">Hover or tap a skill to see where I&apos;ve used it. Dashed ones aren&apos;t in a public project yet.</span>}
-      </p>
     </Reveal>
   )
 }
