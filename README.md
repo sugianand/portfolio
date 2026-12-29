@@ -20,7 +20,7 @@ Personal site for Suganeshwara "Sugi" Anand: Software Engineer + AI Builder, M.S
 | Currently building | Repos pushed in the last 45 days, live from the GitHub API. |
 | WebGL + Canvas | A GLSL topographic shader and a fixed-timestep particle name, both paused when hidden and lighter on touch devices. |
 | Light / dark | Follows the OS setting, with a ☀/☾ toggle that remembers your choice. Every accent has a light twin that keeps AA contrast, and "↺ Original colors" resets both. |
-| Live product previews | Each featured project replays its real product in a small browser frame: Whereabout's Atlas guessing real rounds on a dotted world map, a Movie in Three Clues room playing real deck cards with hidden guesses and a re-ranking leaderboard, CineDNA ranking live, and the site's own assistant retrieving. |
+| Product demos | The three main projects play short, silent recordings of the live products as thumbnails. They load only near the screen, pause off it, and stay still for reduced motion or data saver. This site's own card runs its real assistant live. |
 | Extras | ⌘K command palette, `?` shortcuts overlay, pixel-art side quests, and a Konami code. |
 
 ## Editing content
