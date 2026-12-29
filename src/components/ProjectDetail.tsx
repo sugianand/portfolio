@@ -76,8 +76,8 @@ export function ProjectDetail({ project, onClose, onNav }: { project: Project; o
 
   return (
     <div className="detail" role="dialog" aria-modal="true" aria-label={`${project.title} case study`} onClick={onClose}>
-      <article className="detail-sheet" ref={sheetRef} tabIndex={-1} onClick={(e) => e.stopPropagation()} key={project.id}>
-        <header className={`detail-hero tone-${project.tone}`}>
+      <article className={`detail-sheet tone-${project.tone}`} ref={sheetRef} tabIndex={-1} onClick={(e) => e.stopPropagation()} key={project.id}>
+        <header className="detail-hero">
           <div className="detail-bar mono">
             <span>Case study <span className="detail-count">{String(index + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}</span></span>
             <span className="detail-nav">
