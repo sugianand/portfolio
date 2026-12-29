@@ -175,8 +175,8 @@ export function createTitleLight(canvas: HTMLCanvasElement, allowSlow: boolean) 
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5) * quality
-    canvas.width = Math.max(1, Math.round(window.innerWidth * dpr))
-    canvas.height = Math.max(1, Math.round(window.innerHeight * dpr))
+    canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr))
+    canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr))
     const scale = Math.min(0.5, 900 / Math.max(canvas.width, canvas.height))
     small = [Math.ceil(canvas.width * scale), Math.ceil(canvas.height * scale)]
     gl.bindTexture(gl.TEXTURE_2D, shaftTex)

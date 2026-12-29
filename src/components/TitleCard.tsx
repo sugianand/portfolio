@@ -31,8 +31,8 @@ const blend = (a: Shot, b: Shot, k: number): Shot => ({
 })
 
 /** Square-on to the name, placed so its block covers exactly this box on screen. */
-function facing(box: { left: number; top: number; width: number; height: number }) {
-  const [w, h] = [window.innerWidth, window.innerHeight]
+function facing(box: { left: number; top: number; width: number; height: number }, stage: HTMLElement) {
+  const [w, h] = [stage.clientWidth, stage.clientHeight]
   const x = (w / 2 - (box.left + box.width / 2)) / box.width
   const y = (box.top + box.height / 2 - h / 2) / box.width
   return { eye: [x, y, (FOCAL * h) / box.width] as Vec3, at: [x, y, 0] as Vec3 }
@@ -157,12 +157,12 @@ export function TitleCard({ onDone }: { onDone: () => void }) {
       if (!leaving && t >= HOLD_END) leave()
       const box = titleBox()
       const out = leaving ? Math.max(0, now - leaving) / 1000 : 0
-      const shot = leaving && last ? last : shotAt(t, facing(box))
+      const shot = leaving && last ? last : shotAt(t, facing(box, canvas))
       if (!leaving) last = shot
       let view = shot
       if (leaving) {
         const k = smooth(0, LAND, out)
-        const home = facing(heroBox())
+        const home = facing(heroBox(), canvas)
         view = blend(shot, { ...home, lamp: [0, 0, -0.4], haze: 0, blur: 0, depth: 0 }, 1 - (1 - k) ** 2)
       }
       const settle = smooth(LAND * 0.3, LAND * 0.95, out)

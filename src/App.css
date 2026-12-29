@@ -1108,7 +1108,8 @@ body:has([aria-modal="true"], #ask-panel) .toasts { visibility: hidden; }
 }
 
 /* ---------- opening title: light through the name, drawn in WebGL by TitleCard ---------- */
-html.intro-lock { overflow: hidden; }
+/* Keep the scrollbar's space while locked, so the page doesn't shift as the name lands. */
+html.intro-lock { overflow: hidden; scrollbar-gutter: stable; background: #000; }
 .intro { position: fixed; inset: 0; z-index: 300; overflow: hidden; color: #f4f0e9; background: #000; }
 .intro.is-live { background: none; }
 .intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
