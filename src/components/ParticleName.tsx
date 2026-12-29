@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
+import { loadNameFont, nameLayout, paintName } from '../lib/heroName'
 import { introWillPlay } from '../lib/intro'
 import { emit, on, unlock, useStore } from '../lib/store'
 
 type Particle = { x: number; y: number; tx: number; ty: number; vx: number; vy: number; accent: boolean }
 
-const LINES = ['Suganeshwara', 'Anand.']
 const MAX_PARTICLES = 7000
 
 /**
@@ -38,9 +38,19 @@ export function ParticleName() {
     let height = 0
     let raf = 0
     let visible = true
-    // Behind the title card the name waits, then gathers as the curtains part.
-    let released = performance.now() + (introWillPlay ? 1e9 : 150)
-    const offIntro = on('intro-done', () => { released = performance.now() })
+    // The opening title lands its solid letters exactly here, so the field stays hidden until
+    // then and takes over from them already in place, with a small shiver as they break up.
+    let released = performance.now() + 150
+    let hidden = introWillPlay
+    const offIntro = on('intro-done', () => {
+      hidden = false
+      for (const p of particles) {
+        p.x = p.tx
+        p.y = p.ty
+        p.vx = (Math.random() - 0.5) * 7
+        p.vy = (Math.random() - 0.5) * 7
+      }
+    })
     // After a click the name floats apart in slow motion until this time.
     let drifting = 0
     let disposed = false
@@ -49,21 +59,14 @@ export function ParticleName() {
 
     const build = async () => {
       try {
-        await document.fonts.load('800 100px Syne')
+        await loadNameFont()
       } catch {
         /* fall back to whatever font is available */
       }
       if (disposed) return
       width = wrap.clientWidth
-      const probe = document.createElement('canvas').getContext('2d')!
-      probe.font = '800 100px Syne, Arial Black, sans-serif'
-      probe.letterSpacing = '-4px'
-      const widest = Math.max(...LINES.map((l) => probe.measureText(l).width))
-      // Phones get the full width and touching dots, so the name reads as solid type at a glance.
-      const narrow = width < 640
-      const fontSize = Math.min(220, (width * (narrow ? 0.96 : 0.88) * 100) / widest)
-      const lineHeight = fontSize * 0.86
-      height = Math.ceil(lineHeight * LINES.length + fontSize * 0.12)
+      const { narrow, height: h } = nameLayout(width)
+      height = h
       wrap.style.height = `${height}px`
 
       canvas.width = Math.floor(width * dpr)
@@ -76,16 +79,7 @@ export function ParticleName() {
       off.width = width
       off.height = height
       const octx = off.getContext('2d', { willReadFrequently: true })!
-      octx.font = `800 ${fontSize}px Syne, Arial Black, sans-serif`
-      octx.letterSpacing = `${-fontSize * 0.04}px`
-      octx.textBaseline = 'alphabetic'
-      octx.fillStyle = '#fff'
-      octx.fillText(LINES[0], (width - octx.measureText(LINES[0]).width) / 2, lineHeight * 0.92)
-      const word = LINES[1].slice(0, -1)
-      const x0 = (width - octx.measureText(LINES[1]).width) / 2
-      octx.fillText(word, x0, lineHeight * 1.92)
-      octx.fillStyle = '#f00'
-      octx.fillText('.', x0 + octx.measureText(word).width, lineHeight * 1.92)
+      paintName(octx, width, '#fff', '#f00')
 
       const data = octx.getImageData(0, 0, width, height).data
       let filled = 0
@@ -118,6 +112,7 @@ export function ParticleName() {
 
     const draw = () => {
       ctx.clearRect(0, 0, width, height)
+      if (hidden) return
       const cream = cssColor('--cream', '#f4f0e9')
       const accent = cssColor('--accent', '#fa6945')
       ctx.fillStyle = cream

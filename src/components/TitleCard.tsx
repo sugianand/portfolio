@@ -1,194 +1,225 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useRef } from 'react'
 import { profile } from '../data'
+import { loadNameFont, nameLayout, paintName } from '../lib/heroName'
 import { markIntroSeen } from '../lib/intro'
-import { emit } from '../lib/store'
+import { accentHex, emit, getState, hexToRgb } from '../lib/store'
+import { createTitleLight, FOCAL, type Shot, type Vec3 } from '../lib/titleLight'
 
-// The opening: drifting stars jump to light speed, a flash, the name in gold, then a
-// second jump that lands on the site. Timings in ms from the start.
-const WARP_END = 1600 // the first jump peaks and flashes
-const TITLE_END = 3300 // the name holds until here, then the second jump
-const EXIT = 650 // the second jump and the flash that fades onto the site
+// The opening, cut like a product film: two macro shots of light moving through the
+// letters, a pull-back to the whole name, then the name lands on the hero. Seconds.
+const CUT_1 = 1.15 // first macro ends
+const CUT_2 = 2.05 // second macro ends, the pull-back starts
+const HOLD_END = 4.1 // the name is let go
+const LAND = 0.8 // the glide onto the hero name
+const HANDOFF = 0.25 // solid letters dissolve into the hero's dots
+const FONT_WAIT = 1200 // ms before giving up on the web font
 
-type Phase = 'warp' | 'title' | 'exit'
-type Star = { x: number; y: number; z: number; pz: number; tint: number }
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
+const smooth = (a: number, b: number, x: number) => {
+  const k = clamp01((x - a) / (b - a))
+  return k * k * (3 - 2 * k)
+}
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k
+const lerp3 = (a: Vec3, b: Vec3, k: number): Vec3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]
+const blend = (a: Shot, b: Shot, k: number): Shot => ({
+  eye: lerp3(a.eye, b.eye, k),
+  at: lerp3(a.at, b.at, k),
+  lamp: lerp3(a.lamp, b.lamp, k),
+  haze: lerp(a.haze, b.haze, k),
+  blur: lerp(a.blur, b.blur, k),
+  depth: lerp(a.depth, b.depth, k),
+})
 
-const EMBERS = Array.from({ length: 16 }, (_, i) => ({ left: (i * 37) % 100, delay: (i * 0.23) % 1.8, size: 2 + (i % 3) }))
+/** Square-on to the name, placed so its block covers exactly this box on screen. */
+function facing(box: { left: number; top: number; width: number; height: number }) {
+  const [w, h] = [window.innerWidth, window.innerHeight]
+  const x = (w / 2 - (box.left + box.width / 2)) / box.width
+  const y = (box.top + box.height / 2 - h / 2) / box.width
+  return { eye: [x, y, (FOCAL * h) / box.width] as Vec3, at: [x, y, 0] as Vec3 }
+}
 
-/** Stars streaking past at warp speed, on a canvas behind the title. */
-function useWarp(canvasRef: RefObject<HTMLCanvasElement | null>, phase: RefObject<{ name: Phase; at: number }>) {
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    let w = 0
-    let h = 0
-    const size = () => {
-      w = window.innerWidth
-      h = window.innerHeight
-      canvas.width = w * dpr
-      canvas.height = h * dpr
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+function shotAt(t: number, title: ReturnType<typeof facing>): Shot {
+  if (t < CUT_1) {
+    const k = t / CUT_1
+    return {
+      eye: [lerp(-0.4, -0.35, k), -0.07, 0.23],
+      at: [lerp(-0.31, -0.25, k), 0.04, 0],
+      lamp: [lerp(-0.62, -0.2, k), 0.07, -0.16],
+      haze: 3 * smooth(0, 0.6, t),
+      blur: 1,
+      depth: 0.022,
     }
-    size()
-    window.addEventListener('resize', size)
-    const count = w < 700 ? 420 : 800
-    const spawn = (s: Partial<Star> = {}): Star => {
-      const z = s.z ?? Math.random()
-      return { x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z, pz: z, tint: Math.random() }
+  }
+  if (t < CUT_2) {
+    const k = (t - CUT_1) / (CUT_2 - CUT_1)
+    return {
+      eye: [lerp(0.36, 0.3, k), 0.12, 0.22],
+      at: [lerp(0.24, 0.17, k), 0.02, 0],
+      lamp: [lerp(0.42, 0.08, k), -0.02, -0.15],
+      haze: 2.6,
+      blur: 1,
+      depth: 0.022,
     }
-    const stars = Array.from({ length: count }, () => spawn())
-    const start = performance.now()
-    let last = start
-    let frame = 0
-
-    // How fast the stars come at you, and how orange the light has turned, at a moment.
-    const speedAt = (now: number) => {
-      const { name, at } = phase.current
-      const t = now - start
-      if (name === 'warp') {
-        const k = Math.min(1, Math.max(0, (t - 250) / (WARP_END - 250)))
-        return { speed: 0.06 + 3.2 * k ** 2.4, heat: k }
-      }
-      if (name === 'title') return { speed: 0.05, heat: 0.15 }
-      const k = Math.min(1, (now - at) / 400)
-      return { speed: 0.05 + 5 * k ** 2, heat: 1 }
-    }
-
-    const draw = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000)
-      last = now
-      const { speed, heat } = speedAt(now)
-      const [cx, cy] = [w / 2, h / 2]
-      const focal = Math.max(w, h) * 0.5
-      // A dark wash instead of a clear leaves short trails behind fast stars.
-      ctx.fillStyle = `rgba(5, 6, 10, ${speed > 1 ? 0.35 : 0.9})`
-      ctx.fillRect(0, 0, w, h)
-      // The far end of the tunnel glows as the jump builds.
-      if (heat > 0.05) {
-        const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, focal * 0.6)
-        glow.addColorStop(0, `rgba(255, 196, 120, ${0.22 * heat})`)
-        glow.addColorStop(0.4, `rgba(90, 150, 255, ${0.08 * heat})`)
-        glow.addColorStop(1, 'rgba(0, 0, 0, 0)')
-        ctx.fillStyle = glow
-        ctx.fillRect(0, 0, w, h)
-      }
-      ctx.lineCap = 'round'
-      for (const s of stars) {
-        s.pz = s.z
-        s.z -= speed * dt
-        if (s.z <= 0.02) {
-          Object.assign(s, spawn({ z: 1 }))
-          continue
-        }
-        const sx = cx + (s.x / s.z) * focal
-        const sy = cy + (s.y / s.z) * focal
-        if (sx < -50 || sx > w + 50 || sy < -50 || sy > h + 50) {
-          Object.assign(s, spawn({ z: 1 }))
-          continue
-        }
-        // The tail reaches back to where the star was a moment ago, longer at speed.
-        const tail = Math.min(s.pz + speed * 0.06, 1)
-        const px = cx + (s.x / tail) * focal
-        const py = cy + (s.y / tail) * focal
-        const near = 1 - s.z
-        // Blue-white at rest, burning orange at the height of the jump.
-        const warm = Math.min(1, heat * (0.5 + s.tint))
-        const r = Math.round(150 + 105 * warm)
-        const g = Math.round(200 - 40 * warm)
-        const b = Math.round(255 - 165 * warm)
-        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${0.25 + 0.75 * near})`
-        ctx.lineWidth = 0.5 + near * 2.2
-        ctx.beginPath()
-        ctx.moveTo(px, py)
-        ctx.lineTo(sx + 0.1, sy + 0.1)
-        ctx.stroke()
-      }
-      frame = requestAnimationFrame(draw)
-    }
-    ctx.fillStyle = '#05060a'
-    ctx.fillRect(0, 0, w, h)
-    frame = requestAnimationFrame(draw)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('resize', size)
-    }
-  }, [canvasRef, phase])
+  }
+  // Fast out of the cut, then a drift that never quite stops.
+  const s = t - CUT_2
+  const k = 1 - Math.exp(-s * 3.4)
+  const from: Shot = { eye: [0.12, -0.06, 0.3], at: [0.03, 0, 0], lamp: [-0.1, 0.02, -0.2], haze: 4, blur: 0.6, depth: 0.02 }
+  const drift = 1.07 - 0.02 * s
+  const to: Shot = {
+    eye: [title.eye[0], title.eye[1], title.eye[2] * drift],
+    at: title.at,
+    lamp: [lerp(-0.3, 0.26, smooth(0, 2.4, s)), 0.035, -0.2],
+    haze: 6,
+    blur: 0,
+    depth: 0.008,
+  }
+  return blend(from, to, k)
 }
 
 /** The opening title sequence. It plays once a visit and any key, click, scroll or touch skips it. */
 export function TitleCard({ onDone }: { onDone: () => void }) {
+  const rootRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const phaseRef = useRef<{ name: Phase; at: number }>({ name: 'warp', at: 0 })
-  const [phase, setPhase] = useState<Phase>('warp')
-  const [first, last] = profile.name.toUpperCase().split(' ')
-  useWarp(canvasRef, phaseRef)
-
-  const go = (name: Phase) => {
-    phaseRef.current = { name, at: performance.now() }
-    setPhase(name)
-  }
+  const tagRef = useRef<HTMLParagraphElement>(null)
+  const skipRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
+    const root = rootRef.current!
+    const canvas = canvasRef.current!
+    const tag = tagRef.current!
+    const skipLabel = skipRef.current!
+    const page = document.documentElement
     markIntroSeen()
-    document.documentElement.classList.add('intro-lock')
-    const timers = [window.setTimeout(() => go('title'), WARP_END), window.setTimeout(() => go('exit'), TITLE_END)]
-    return () => timers.forEach(clearTimeout)
-  }, [])
+    page.classList.add('intro-lock')
 
-  // Skipping goes straight to the landing. The skipping key is swallowed so it doesn't
-  // also fire a site shortcut; once the landing starts, keys work as usual.
-  useEffect(() => {
-    if (phase === 'exit') return
-    const skip = () => go('exit')
+    const light = createTitleLight(canvas, new URLSearchParams(window.location.search).has('intro'))
+    let frame = 0
+    let start = 0 // when the light comes up; 0 while the lettering loads
+    let leaving = 0 // when the landing started
+    let landed = false
+    let disposed = false
+    let last: Shot | null = null
+
+    const finish = () => {
+      if (!landed) emit('intro-done')
+      landed = true
+      page.classList.remove('intro-lock')
+      onDone()
+    }
+
+    const heroBox = () => document.querySelector('.particle-name')!.getBoundingClientRect()
+    const titleBox = () => {
+      const { width, left } = heroBox()
+      const { height } = nameLayout(width)
+      return { left, width, height, top: (window.innerHeight - height) / 2 - window.innerHeight * 0.03 }
+    }
+
+    const build = () => {
+      const { width } = heroBox()
+      const { height } = nameLayout(width)
+      const scale = Math.min(4096, Math.max(2048, width * 3)) / width
+      const art = document.createElement('canvas')
+      art.width = Math.round(width * scale)
+      art.height = Math.round(height * scale)
+      const ctx = art.getContext('2d')!
+      ctx.fillStyle = '#000'
+      ctx.fillRect(0, 0, art.width, art.height)
+      ctx.scale(scale, scale)
+      paintName(ctx, width, '#f00', '#ff0')
+      light?.setName(art)
+      light?.resize()
+    }
+
+    const cssColor = (name: string) => hexToRgb(getComputedStyle(page).getPropertyValue(name).trim()) as Vec3
+    const ink = cssColor('--cream')
+    const { accent, theme } = getState()
+    const stop = hexToRgb(accentHex(accent, theme)) as Vec3
+
+    const leave = () => {
+      if (leaving) return
+      leaving = performance.now()
+      if (!last) finish()
+    }
+
+    let frames = 0
+    let before = 0
+    let spent = 0
+    const draw = (now: number) => {
+      if (disposed || !light) return
+      // A slow GPU gets a softer picture rather than a stuttering one.
+      if (before && frames < 12) {
+        spent += now - before
+        if (++frames === 12 && spent / 12 > 34) light.ease()
+      }
+      before = now
+      const t = Math.max(0, now - start) / 1000
+      if (!leaving && t >= HOLD_END) leave()
+      const box = titleBox()
+      const out = leaving ? Math.max(0, now - leaving) / 1000 : 0
+      const shot = leaving && last ? last : shotAt(t, facing(box))
+      if (!leaving) last = shot
+      let view = shot
+      if (leaving) {
+        const k = smooth(0, LAND, out)
+        const home = facing(heroBox())
+        view = blend(shot, { ...home, lamp: [0, 0, -0.4], haze: 0, blur: 0, depth: 0 }, 1 - (1 - k) ** 2)
+      }
+      const settle = smooth(LAND * 0.3, LAND * 0.95, out)
+      if (out >= LAND && !landed) {
+        landed = true
+        emit('intro-done')
+      }
+      light.draw({ ...view, settle, fade: 1 - smooth(LAND, LAND + HANDOFF, out) }, now / 1000, ink, stop)
+      root.classList.add('is-live')
+      const words = smooth(CUT_2 + 0.75, CUT_2 + 1.4, t) * (1 - smooth(0, 0.25, out))
+      tag.style.opacity = String(words)
+      tag.style.transform = `translateY(${box.top + box.height + Math.max(20, window.innerHeight * 0.045)}px)`
+      skipLabel.style.opacity = String(smooth(0.5, 1, t) * (1 - smooth(0, 0.2, out)))
+      if (out >= LAND + HANDOFF) finish()
+      else frame = requestAnimationFrame(draw)
+    }
+
+    const timers: number[] = []
+    if (!light) timers.push(window.setTimeout(finish))
+    else {
+      const wait = new Promise((resolve) => timers.push(window.setTimeout(resolve, FONT_WAIT)))
+      Promise.race([loadNameFont().catch(() => undefined), wait]).then(() => {
+        if (disposed || leaving) return
+        build()
+        start = performance.now()
+        frame = requestAnimationFrame(draw)
+      })
+    }
+
+    // Skipping goes straight to the landing. The skipping key is swallowed so it doesn't
+    // also fire a site shortcut; once the landing starts, keys work as usual.
     const onKey = (e: KeyboardEvent) => {
+      if (leaving) return
       e.preventDefault()
       e.stopImmediatePropagation()
-      skip()
+      leave()
     }
-    const opts = { passive: true } as const
+    const pointerEvents = ['pointerdown', 'wheel', 'touchstart'] as const
     window.addEventListener('keydown', onKey, { capture: true })
-    window.addEventListener('pointerdown', skip, opts)
-    window.addEventListener('wheel', skip, opts)
-    window.addEventListener('touchstart', skip, opts)
+    pointerEvents.forEach((e) => window.addEventListener(e, leave, { passive: true }))
+    window.addEventListener('resize', build)
     return () => {
+      disposed = true
+      cancelAnimationFrame(frame)
+      timers.forEach(clearTimeout)
       window.removeEventListener('keydown', onKey, { capture: true })
-      window.removeEventListener('pointerdown', skip)
-      window.removeEventListener('wheel', skip)
-      window.removeEventListener('touchstart', skip)
+      pointerEvents.forEach((e) => window.removeEventListener(e, leave))
+      window.removeEventListener('resize', build)
+      page.classList.remove('intro-lock')
     }
-  }, [phase])
-
-  useEffect(() => {
-    if (phase !== 'exit') return
-    // The hero name starts gathering under the flash, so it's forming as the site appears.
-    emit('intro-done')
-    const timer = window.setTimeout(() => {
-      document.documentElement.classList.remove('intro-lock')
-      onDone()
-    }, EXIT)
-    return () => window.clearTimeout(timer)
-  }, [phase, onDone])
+  }, [onDone])
 
   return (
-    <div className={`intro is-${phase}`} aria-hidden="true">
-      <canvas ref={canvasRef} className="intro-stars" />
-      <div className="intro-title">
-        <p className="intro-name">
-          <span className="intro-depth">{first}</span>
-          <span className="intro-face">{first}</span>
-        </p>
-        <p className="intro-name intro-last">
-          <span className="intro-depth">{last}</span>
-          <span className="intro-face">{last}</span>
-        </p>
-        <p className="intro-tag mono">{profile.headline}</p>
-        <div className="intro-embers">
-          {EMBERS.map((e, i) => <i key={i} style={{ left: `${e.left}%`, animationDelay: `${e.delay}s`, width: e.size, height: e.size } as CSSProperties} />)}
-        </div>
-      </div>
-      <i className="intro-flash" />
-      <span className="intro-skip mono">Skip ▸ any key</span>
+    <div className="intro" ref={rootRef} aria-hidden="true">
+      <canvas ref={canvasRef} />
+      <p className="intro-tag" ref={tagRef}>{profile.headline}</p>
+      <span className="intro-skip" ref={skipRef}>Skip</span>
     </div>
   )
 }
