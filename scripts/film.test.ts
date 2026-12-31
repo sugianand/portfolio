@@ -28,7 +28,7 @@ test('every dot of the name gets a dot of the title, and left stays left', () =>
 })
 
 test('the film files exist and stay a reasonable download', () => {
-  for (const [file, mb] of [['sugi-1080.webm', 8], ['sugi-1080.mp4', 10], ['sugi-720.mp4', 6], ['title.webp', 0.05]] as const) {
+  for (const [file, mb] of [['sugi-1080.webm', 8], ['sugi-1080.mp4', 10], ['sugi-720.mp4', 6], ['title.webp', 0.05], ['first.webp', 0.15]] as const) {
     const url = new URL(`../public/film/${file}`, import.meta.url)
     assert.ok(existsSync(url), file)
     assert.ok(statSync(url).size < mb * 1e6, `${file} is ${(statSync(url).size / 1e6).toFixed(1)} MB`)

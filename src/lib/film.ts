@@ -3,8 +3,6 @@
 
 /** Seconds: the gold title has landed and its lights have settled. */
 export const TITLE_AT = 25.6
-/** Seconds: the last blow has hit, so the song can take over. YouTube needs a moment to start. */
-export const SONG_AT = 24.9
 /** How much of the film's width the title needs, so narrow screens never crop it. */
 const TITLE_SPAN = 0.8
 

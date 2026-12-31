@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import './App.css'
 import { AchievementButton, AchievementDrawer, ThemeReset, ThemeToggle, Toasts } from './components/Achievements'
 import { FilmHud } from './components/FilmHud'
@@ -20,19 +20,11 @@ const Projects = lazy(() => import('./components/Projects').then((m) => ({ defau
 const Personal = lazy(() => import('./components/Personal').then((m) => ({ default: m.Personal })))
 const GitHubActivity = lazy(() => import('./components/GitHubActivity').then((m) => ({ default: m.GitHubActivity })))
 
-type FilmProps = { onDone: () => void; onFail: () => void; onSong: (cue: 'cue' | 'play' | null) => void }
 // The film's player loads apart from the first bundle; if it can't, the drawn title plays.
 const FilmIntro = lazy(() =>
   import('./components/FilmIntro').then(
     (m) => ({ default: m.FilmIntro }),
-    () => ({ default: ({ onDone }: FilmProps) => <TitleCard onDone={onDone} /> }),
-  ),
-)
-
-const TitleSong = lazy<ComponentType<{ play: boolean; onEnd: () => void }>>(() =>
-  import('./components/TitleSong').then(
-    (m) => ({ default: m.TitleSong }),
-    () => ({ default: () => null }),
+    () => ({ default: ({ onDone }: { onDone: () => void; onFail: () => void }) => <TitleCard onDone={onDone} /> }),
   ),
 )
 
@@ -87,9 +79,6 @@ function App() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [intro, setIntro] = useState<'film' | 'title' | null>(() => (introWillPlay ? (filmFits() ? 'film' : 'title') : null))
   const endIntro = useCallback(() => setIntro(null), [])
-  // The song is cued while the film plays with sound, starts as it ends, and outlives it.
-  const [song, setSong] = useState<'cue' | 'play' | null>(null)
-  const endSong = useCallback(() => setSong(null), [])
   const drawTitle = useCallback(() => setIntro('title'), [])
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
   useInitialSectionHash()
@@ -99,9 +88,8 @@ function App() {
       <SkipLink />
       {intro === 'title' && <TitleCard onDone={endIntro} />}
       {intro === 'film' && (
-        <Suspense fallback={<div className="intro" />}><FilmIntro onDone={endIntro} onFail={drawTitle} onSong={setSong} /></Suspense>
+        <Suspense fallback={<div className="intro" />}><FilmIntro onDone={endIntro} onFail={drawTitle} /></Suspense>
       )}
-      {song && <Suspense fallback={null}><TitleSong play={song === 'play'} onEnd={endSong} /></Suspense>}
       <ShaderBackdrop />
       <FilmHud />
       <Nav items={navItems} extra={<><ThemeReset /><ThemeToggle /><AchievementButton onOpen={() => setDrawerOpen(true)} /></>} />

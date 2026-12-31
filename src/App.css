@@ -1058,23 +1058,16 @@ html.intro-lock { overflow: hidden; scrollbar-gutter: stable; background: #000; 
 .intro-tag { position: absolute; inset-inline: 0; top: 0; padding: 0 var(--gutter); text-align: center; font: 500 clamp(16px, 1.7vw, 24px)/1.3 var(--sans); letter-spacing: -.01em; opacity: 0; }
 .intro-skip { position: absolute; right: clamp(16px, 4vw, 40px); bottom: clamp(16px, 4vw, 36px); font: 400 14px var(--sans); color: #a39c91; opacity: 0; }
 /* ---------- opening film: ends on SUGI, whose dots fly into the hero name (FilmIntro) ---------- */
-.film { cursor: pointer; }
 .film-shade { position: absolute; inset: 0; background: #000; }
 .film video { position: absolute; max-width: none; }
 .film canvas { pointer-events: none; }
-.film-bar { position: absolute; inset-inline: clamp(16px, 4vw, 40px); bottom: clamp(16px, 4vw, 36px); display: flex; justify-content: space-between; gap: 12px; }
-.film-bar button { min-height: 44px; padding: 0 18px; border: 1px solid rgba(244, 240, 233, .28); border-radius: 999px; color: #f4f0e9; background: rgba(0, 0, 0, .5); font: 500 14px var(--sans); cursor: pointer; transition: border-color .2s; }
-.film-bar button:hover { border-color: #f4f0e9; }
-/* The song after the film. YouTube asks for its player to stay visible, at 200px or more. */
-.song { position: fixed; left: var(--gutter); bottom: 22px; z-index: 310; width: 264px; overflow: hidden; border: 1px solid rgba(244, 240, 233, .16); border-radius: 16px; color: #f4f0e9; background: #0b0b0a; box-shadow: 0 14px 36px rgba(0, 0, 0, .45); opacity: 0; transform: translateY(16px); transition: opacity .5s, transform .5s var(--ease); pointer-events: none; }
-.song.is-on { opacity: 1; transform: none; pointer-events: auto; }
-.song-video { height: 200px; }
-.song-video iframe { display: block; border: 0; }
-.song-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 6px 0 12px; font: 500 12.5px var(--sans); }
-.song-bar span { color: #a39c91; }
-.song-bar button { min-height: 40px; padding: 0 8px; color: inherit; font: inherit; }
-@media (max-width: 720px) { .song { bottom: 78px; width: 210px; } .song-bar span { display: none; } .song-bar { justify-content: center; } }
-@media print { .intro, .song { display: none; } }
+.film-bar { position: absolute; right: clamp(10px, 3vw, 28px); bottom: clamp(10px, 3vw, 24px); }
+.film button { min-height: 44px; padding: 0 12px; color: #f4f0e9; font: 500 14px var(--sans); }
+/* Quiet on purpose, so eyes stay on the film. It lights up when someone reaches for it. */
+.film-bar button { opacity: .22; transition: opacity .25s; }
+.film-bar button:hover, .film-bar button:focus-visible { opacity: 1; }
+.film .film-begin { position: absolute; inset: 0; width: 100%; background: rgba(0, 0, 0, .64); font-size: 19px; letter-spacing: .02em; }
+@media print { .intro { display: none; } }
 
 /* ---------- lit edges: every box is a dark card caught by the lamp from the opening title ---------- */
 /* The lamp sits above the top edge at --lamp. It lights the rim closest to it and spills a
