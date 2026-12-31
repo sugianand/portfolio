@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import './App.css'
 import { AchievementButton, AchievementDrawer, ThemeReset, ThemeToggle, Toasts } from './components/Achievements'
 import { FilmHud } from './components/FilmHud'
@@ -10,7 +10,7 @@ import { RecruiterView } from './components/RecruiterView'
 import { ShaderBackdrop } from './components/ShaderBackdrop'
 import { Contact, Footer, GitLog, Marquee } from './components/Sections'
 import { TitleCard } from './components/TitleCard'
-import { introWillPlay } from './lib/intro'
+import { filmFits, introWillPlay } from './lib/intro'
 
 // Below-the-fold sections load as separate chunks so the first paint only parses what it
 // shows. Each fallback keeps the section's id, so #section deep links and the nav still
@@ -19,6 +19,22 @@ const About = lazy(() => import('./components/About').then((m) => ({ default: m.
 const Projects = lazy(() => import('./components/Projects').then((m) => ({ default: m.Projects })))
 const Personal = lazy(() => import('./components/Personal').then((m) => ({ default: m.Personal })))
 const GitHubActivity = lazy(() => import('./components/GitHubActivity').then((m) => ({ default: m.GitHubActivity })))
+
+type FilmProps = { onDone: () => void; onFail: () => void; onSong: (cue: 'cue' | 'play' | null) => void }
+// The film's player loads apart from the first bundle; if it can't, the drawn title plays.
+const FilmIntro = lazy(() =>
+  import('./components/FilmIntro').then(
+    (m) => ({ default: m.FilmIntro }),
+    () => ({ default: ({ onDone }: FilmProps) => <TitleCard onDone={onDone} /> }),
+  ),
+)
+
+const TitleSong = lazy<ComponentType<{ play: boolean; onEnd: () => void }>>(() =>
+  import('./components/TitleSong').then(
+    (m) => ({ default: m.TitleSong }),
+    () => ({ default: () => null }),
+  ),
+)
 
 const Deferred = ({ id, children }: { id: string; children: ReactNode }) => (
   <Suspense fallback={<section className="section section-pending" id={id} aria-busy="true" />}>{children}</Suspense>
@@ -69,15 +85,23 @@ const useInitialSectionHash = () => {
 
 function App() {
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [intro, setIntro] = useState(introWillPlay)
-  const endIntro = useCallback(() => setIntro(false), [])
+  const [intro, setIntro] = useState<'film' | 'title' | null>(() => (introWillPlay ? (filmFits() ? 'film' : 'title') : null))
+  const endIntro = useCallback(() => setIntro(null), [])
+  // The song is cued while the film plays with sound, starts as it ends, and outlives it.
+  const [song, setSong] = useState<'cue' | 'play' | null>(null)
+  const endSong = useCallback(() => setSong(null), [])
+  const drawTitle = useCallback(() => setIntro('title'), [])
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
   useInitialSectionHash()
 
   return (
     <>
       <SkipLink />
-      {intro && <TitleCard onDone={endIntro} />}
+      {intro === 'title' && <TitleCard onDone={endIntro} />}
+      {intro === 'film' && (
+        <Suspense fallback={<div className="intro" />}><FilmIntro onDone={endIntro} onFail={drawTitle} onSong={setSong} /></Suspense>
+      )}
+      {song && <Suspense fallback={null}><TitleSong play={song === 'play'} onEnd={endSong} /></Suspense>}
       <ShaderBackdrop />
       <FilmHud />
       <Nav items={navItems} extra={<><ThemeReset /><ThemeToggle /><AchievementButton onOpen={() => setDrawerOpen(true)} /></>} />

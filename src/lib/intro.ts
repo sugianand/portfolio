@@ -1,4 +1,4 @@
-// The title card plays once per visit, on the plain home page only. A deep link (a case
+// The opening film plays once per visit, on the plain home page only. A deep link (a case
 // study, the quick summary, a section) goes straight to what was linked, reduced motion
 // skips it, and so do automated browsers (audits, crawlers). ?intro forces it for testing.
 const KEY = 'sa-intro-seen'
@@ -17,6 +17,12 @@ function decide(): boolean {
 }
 
 export const introWillPlay = typeof window !== 'undefined' && decide()
+
+/** Data saver and slow connections get the short drawn title instead of the film. */
+export const filmFits = () => {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+  return !connection?.saveData && !/2g|3g/.test(connection?.effectiveType ?? '')
+}
 
 export const markIntroSeen = () => {
   try {

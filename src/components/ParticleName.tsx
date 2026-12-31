@@ -1,11 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { loadNameFont, nameLayout, paintName } from '../lib/heroName'
+import { loadNameFont, sampleName } from '../lib/heroName'
 import { introWillPlay } from '../lib/intro'
 import { emit, on, unlock, useStore } from '../lib/store'
 
 type Particle = { x: number; y: number; tx: number; ty: number; vx: number; vy: number; accent: boolean }
-
-const MAX_PARTICLES = 7000
 
 /**
  * The hero name, drawn as a field of particles sampled from rendered text.
@@ -38,19 +36,22 @@ export function ParticleName() {
     let height = 0
     let raf = 0
     let visible = true
-    // The opening title lands its solid letters exactly here, so the field stays hidden until
+    // The opening lands its letters exactly here, so the field stays hidden until
     // then and takes over from them already in place, with a small shiver as they break up.
     let released = performance.now() + 150
     let hidden = introWillPlay
-    const offIntro = on('intro-done', () => {
+    const land = (shiver: number) => {
       hidden = false
       for (const p of particles) {
         p.x = p.tx
         p.y = p.ty
-        p.vx = (Math.random() - 0.5) * 7
-        p.vy = (Math.random() - 0.5) * 7
+        p.vx = (Math.random() - 0.5) * shiver
+        p.vy = (Math.random() - 0.5) * shiver
       }
-    })
+    }
+    const offIntro = on('intro-done', () => land(7))
+    // The film hands over a name that is already dots, so there is nothing to break up.
+    const offFilm = on('film-done', () => land(0))
     // After a click the name floats apart in slow motion until this time.
     let drifting = 0
     let disposed = false
@@ -65,8 +66,9 @@ export function ParticleName() {
       }
       if (disposed) return
       width = wrap.clientWidth
-      const { narrow, height: h } = nameLayout(width)
-      height = h
+      const name = sampleName(width)
+      height = name.height
+      size = name.size
       wrap.style.height = `${height}px`
 
       canvas.width = Math.floor(width * dpr)
@@ -75,37 +77,18 @@ export function ParticleName() {
       canvas.style.height = `${height}px`
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-      const off = document.createElement('canvas')
-      off.width = width
-      off.height = height
-      const octx = off.getContext('2d', { willReadFrequently: true })!
-      paintName(octx, width, '#fff', '#f00')
-
-      const data = octx.getImageData(0, 0, width, height).data
-      let filled = 0
-      for (let i = 3; i < data.length; i += 16) if (data[i] > 128) filled += 4
-      const gap = Math.max(narrow ? 1 : 2, Math.ceil(Math.sqrt(filled / MAX_PARTICLES)))
-      size = Math.max(1.2, gap * (narrow ? 1 : 0.72))
-
-      const next: Particle[] = []
-      for (let y = 0; y < height; y += gap) {
-        for (let x = 0; x < width; x += gap) {
-          const idx = (y * width + x) * 4
-          if (data[idx + 3] < 128) continue
-          const accent = data[idx + 1] < 100
-          const old = particles[next.length]
-          next.push({
-            x: old?.x ?? (reduce ? x : Math.random() * width),
-            y: old?.y ?? (reduce ? y : height + Math.random() * height * 0.5),
-            tx: x,
-            ty: y,
-            vx: 0,
-            vy: 0,
-            accent,
-          })
+      particles = name.dots.map(({ x, y, accent }, i) => {
+        const old = particles[i]
+        return {
+          x: old?.x ?? (reduce ? x : Math.random() * width),
+          y: old?.y ?? (reduce ? y : height + Math.random() * height * 0.5),
+          tx: x,
+          ty: y,
+          vx: 0,
+          vy: 0,
+          accent,
         }
-      }
-      particles = next
+      })
       wrap.classList.add('ready')
       if (reduce) draw()
     }
@@ -226,6 +209,7 @@ export function ParticleName() {
 
     return () => {
       offIntro()
+      offFilm()
       redrawRef.current = undefined
       disposed = true
       cancelAnimationFrame(raf)
