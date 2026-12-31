@@ -10,7 +10,7 @@ import { RecruiterView } from './components/RecruiterView'
 import { ShaderBackdrop } from './components/ShaderBackdrop'
 import { Contact, Footer, GitLog, Marquee } from './components/Sections'
 import { TitleCard } from './components/TitleCard'
-import { introWillPlay } from './lib/intro'
+import { filmFits, introWillPlay } from './lib/intro'
 
 // Below-the-fold sections load as separate chunks so the first paint only parses what it
 // shows. Each fallback keeps the section's id, so #section deep links and the nav still
@@ -19,6 +19,14 @@ const About = lazy(() => import('./components/About').then((m) => ({ default: m.
 const Projects = lazy(() => import('./components/Projects').then((m) => ({ default: m.Projects })))
 const Personal = lazy(() => import('./components/Personal').then((m) => ({ default: m.Personal })))
 const GitHubActivity = lazy(() => import('./components/GitHubActivity').then((m) => ({ default: m.GitHubActivity })))
+
+// The film's player loads apart from the first bundle; if it can't, the drawn title plays.
+const FilmIntro = lazy(() =>
+  import('./components/FilmIntro').then(
+    (m) => ({ default: m.FilmIntro }),
+    () => ({ default: ({ onDone }: { onDone: () => void; onFail: () => void }) => <TitleCard onDone={onDone} /> }),
+  ),
+)
 
 const Deferred = ({ id, children }: { id: string; children: ReactNode }) => (
   <Suspense fallback={<section className="section section-pending" id={id} aria-busy="true" />}>{children}</Suspense>
@@ -69,15 +77,19 @@ const useInitialSectionHash = () => {
 
 function App() {
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [intro, setIntro] = useState(introWillPlay)
-  const endIntro = useCallback(() => setIntro(false), [])
+  const [intro, setIntro] = useState<'film' | 'title' | null>(() => (introWillPlay ? (filmFits() ? 'film' : 'title') : null))
+  const endIntro = useCallback(() => setIntro(null), [])
+  const drawTitle = useCallback(() => setIntro('title'), [])
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
   useInitialSectionHash()
 
   return (
     <>
       <SkipLink />
-      {intro && <TitleCard onDone={endIntro} />}
+      {intro === 'title' && <TitleCard onDone={endIntro} />}
+      {intro === 'film' && (
+        <Suspense fallback={<div className="intro" />}><FilmIntro onDone={endIntro} onFail={drawTitle} /></Suspense>
+      )}
       <ShaderBackdrop />
       <FilmHud />
       <Nav items={navItems} extra={<><ThemeReset /><ThemeToggle /><AchievementButton onOpen={() => setDrawerOpen(true)} /></>} />

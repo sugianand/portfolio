@@ -19,6 +19,7 @@ Personal site for Suganeshwara "Sugi" Anand: Software Engineer + AI Builder, M.S
 | Skill evidence | Every skill links to the projects or roles where it's used; skills without public evidence say so. |
 | Currently building | Repos pushed in the last 45 days, live from the GitHub API. |
 | WebGL + Canvas | A GLSL topographic shader and a fixed-timestep particle name, both paused when hidden and lighter on touch devices. |
+| Opening film | A 26-second film of my name plays each time the home page loads. Its last shot, SUGI in gold, breaks into dots that fly into the hero name (`src/components/FilmIntro.tsx`). Quick cuts are graded to stay under the WCAG flash limits, any key or scroll skips it, and reduced motion, data saver, or a slow start fall back to no intro or a short WebGL title. |
 | Light / dark | Follows the OS setting, with a ☀/☾ toggle that remembers your choice. Every accent has a light twin that keeps AA contrast, and "↺ Original colors" resets both. |
 | Product demos | The three main projects play short, silent recordings of the live products as thumbnails. They load only near the screen, pause off it, and stay still for reduced motion or data saver. This site's own card runs its real assistant live. |
 | Extras | ⌘K command palette, `?` shortcuts overlay, pixel-art side quests, and a Konami code. |

@@ -1,5 +1,5 @@
-// The hero name's lettering, shared by the particle field and the opening title so the
-// title can land exactly on the hero name.
+// The hero name's lettering, shared by the particle field, the opening title and the opening
+// film, so both openings can land exactly on the hero name.
 const LINES = ['Suganeshwara', 'Anand.']
 const FAMILY = 'Syne, Arial Black, sans-serif'
 
@@ -31,4 +31,30 @@ export function paintName(ctx: CanvasRenderingContext2D, width: number, fill: st
   ctx.fillText(word, x0, lineHeight * 1.92)
   ctx.fillStyle = stop
   ctx.fillText('.', x0 + ctx.measureText(word).width, lineHeight * 1.92)
+}
+
+export type NameDot = { x: number; y: number; accent: boolean }
+
+const MAX_DOTS = 7000
+
+/** The name as a grid of dots, in CSS pixels from the column's top left. */
+export function sampleName(width: number) {
+  const { narrow, height } = nameLayout(width)
+  const off = document.createElement('canvas')
+  off.width = width
+  off.height = height
+  const ctx = off.getContext('2d', { willReadFrequently: true })!
+  paintName(ctx, width, '#fff', '#f00')
+  const data = ctx.getImageData(0, 0, width, height).data
+  let filled = 0
+  for (let i = 3; i < data.length; i += 16) if (data[i] > 128) filled += 4
+  const gap = Math.max(narrow ? 1 : 2, Math.ceil(Math.sqrt(filled / MAX_DOTS)))
+  const dots: NameDot[] = []
+  for (let y = 0; y < height; y += gap) {
+    for (let x = 0; x < width; x += gap) {
+      const i = (y * width + x) * 4
+      if (data[i + 3] >= 128) dots.push({ x, y, accent: data[i + 1] < 100 })
+    }
+  }
+  return { height, dots, size: Math.max(1.2, gap * (narrow ? 1 : 0.72)) }
 }

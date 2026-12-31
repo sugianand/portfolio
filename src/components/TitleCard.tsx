@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { profile } from '../data'
 import { loadNameFont, nameLayout, paintName } from '../lib/heroName'
-import { markIntroSeen } from '../lib/intro'
 import { accentHex, emit, getState, hexToRgb } from '../lib/store'
 import { createTitleLight, FOCAL, type Shot, type Vec3 } from '../lib/titleLight'
 
@@ -77,7 +76,7 @@ function shotAt(t: number, title: ReturnType<typeof facing>): Shot {
   return blend(from, to, k)
 }
 
-/** The opening title sequence. It plays once a visit and any key, click, scroll or touch skips it. */
+/** The opening title sequence. Any key, click, scroll or touch skips it. */
 export function TitleCard({ onDone }: { onDone: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -90,7 +89,6 @@ export function TitleCard({ onDone }: { onDone: () => void }) {
     const tag = tagRef.current!
     const skipLabel = skipRef.current!
     const page = document.documentElement
-    markIntroSeen()
     page.classList.add('intro-lock')
 
     const light = createTitleLight(canvas, new URLSearchParams(window.location.search).has('intro'))
