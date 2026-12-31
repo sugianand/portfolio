@@ -1066,7 +1066,6 @@ html.intro-lock { overflow: hidden; scrollbar-gutter: stable; background: #000; 
 /* Quiet on purpose, so eyes stay on the film. It lights up when someone reaches for it. */
 .film-bar button { opacity: .22; transition: opacity .25s; }
 .film-bar button:hover, .film-bar button:focus-visible { opacity: 1; }
-.film .film-begin { position: absolute; inset: 0; width: 100%; background: rgba(0, 0, 0, .64); font-size: 19px; letter-spacing: .02em; }
 @media print { .intro { display: none; } }
 
 /* ---------- lit edges: every box is a dark card caught by the lamp from the opening title ---------- */

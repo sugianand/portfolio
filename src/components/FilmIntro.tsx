@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { filmBox, pairDots, TITLE_AT, type Box, type Dot } from '../lib/film'
 import { loadNameFont, sampleName } from '../lib/heroName'
-import { markIntroSeen } from '../lib/intro'
 import { accentHex, emit, getState, hexToRgb } from '../lib/store'
 
 const DIR = `${import.meta.env.BASE_URL}film/`
 const START_WAIT = 4000 // ms for the film to start before the drawn title takes over
-const IDLE_WAIT = 9000 // ms on the opening frame before the film starts without sound
 const STALL_WAIT = 5000 // ms of buffering before moving on to the site
 // The change from SUGI to the hero name, in seconds.
 const BREAK = 0.45 // the solid title turns into dots, in place
@@ -67,8 +65,8 @@ function readTitle(image: HTMLImageElement, count: number) {
  * The opening film. It ends on SUGI in gold, which breaks into dots that become the name in
  * the hero. A key, a scroll, a swipe or the button skips to that ending.
  *
- * It always plays with sound. Browsers that insist on a click first get the opening frame and
- * an invitation to click, so picture and music start together.
+ * It always starts by itself, with sound where the browser allows that. Where it insists on a
+ * click first, the film starts silently and the first click or tap brings the music in.
  */
 export function FilmIntro({ onDone, onFail }: { onDone: () => void; onFail: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -77,8 +75,7 @@ export function FilmIntro({ onDone, onFail }: { onDone: () => void; onFail: () =
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const leaveRef = useRef<() => void>(undefined)
-  const beginRef = useRef<() => void>(undefined)
-  const [waiting, setWaiting] = useState(false)
+  const soundRef = useRef<() => void>(undefined)
 
   useEffect(() => {
     const root = rootRef.current!
@@ -144,12 +141,9 @@ export function FilmIntro({ onDone, onFail }: { onDone: () => void; onFail: () =
 
     const leave = () => {
       if (leaving) return
-      markIntroSeen()
       leaving = asked = performance.now()
       volume = video.volume
       skipped = video.currentTime < TITLE_AT - 0.5
-      window.clearTimeout(idle)
-      setWaiting(false)
       bar.style.display = 'none'
     }
     leaveRef.current = leave
@@ -245,27 +239,20 @@ export function FilmIntro({ onDone, onFail }: { onDone: () => void; onFail: () =
     plan().catch(() => undefined)
     raf = requestAnimationFrame(tick)
     video.src = pickSource()
-    let idle = 0
-    const playMuted = () => {
-      video.muted = true
-      setWaiting(false)
-      video.play().catch(fail)
-    }
-    // Any click starts a waiting film, and brings the sound to one that had to start silently.
-    const begin = () => {
-      if (leaving) return
-      window.clearTimeout(idle)
-      setWaiting(false)
+    soundRef.current = () => {
+      if (leaving || !video.muted) return
       video.muted = false
-      video.play().catch(playMuted)
+      // A browser that still objects pauses the film, so carry on silently.
+      video.play().catch(() => {
+        video.muted = true
+        video.play().catch(() => undefined)
+      })
     }
-    beginRef.current = begin
     video.play().catch((error: DOMException) => {
       if (disposed || error.name === 'AbortError') return
       if (error.name !== 'NotAllowedError') return fail()
-      window.clearTimeout(startTimer)
-      setWaiting(true)
-      idle = window.setTimeout(playMuted, IDLE_WAIT)
+      video.muted = true
+      video.play().catch(fail)
     })
 
     const onKey = (e: KeyboardEvent) => {
@@ -273,8 +260,7 @@ export function FilmIntro({ onDone, onFail }: { onDone: () => void; onFail: () =
       if (root.contains(e.target as Node) && (e.key === 'Enter' || e.key === ' ')) return
       e.preventDefault()
       e.stopImmediatePropagation()
-      if (video.paused && !started && e.key !== 'Escape') begin()
-      else leave()
+      leave()
     }
     const onHide = () => {
       if (document.hidden) video.pause()
@@ -298,7 +284,6 @@ export function FilmIntro({ onDone, onFail }: { onDone: () => void; onFail: () =
       cancelAnimationFrame(raf)
       window.clearTimeout(startTimer)
       window.clearTimeout(stall)
-      window.clearTimeout(idle)
       video.removeEventListener('playing', onPlaying)
       video.removeEventListener('waiting', onWaiting)
       video.removeEventListener('error', fail)
@@ -314,11 +299,10 @@ export function FilmIntro({ onDone, onFail }: { onDone: () => void; onFail: () =
   }, [onDone, onFail])
 
   return (
-    <div className="intro film" ref={rootRef} role="region" aria-label="Opening film" onClick={() => beginRef.current?.()}>
+    <div className="intro film" ref={rootRef} role="region" aria-label="Opening film" onClick={() => soundRef.current?.()}>
       <div className="film-shade" ref={shadeRef} />
       <video ref={videoRef} playsInline preload="auto" poster={`${DIR}first.webp`} aria-hidden="true" tabIndex={-1} />
       <canvas ref={canvasRef} aria-hidden="true" />
-      {waiting && <button type="button" className="film-begin">{window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} to begin</button>}
       <div className="film-bar" ref={barRef} onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={() => leaveRef.current?.()}>Skip intro</button>
       </div>
